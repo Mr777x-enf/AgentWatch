@@ -79,3 +79,5 @@ project_audit retains event metadata with project and sequence primary key. Acto
 
 ## Migration 013
 Transactional constraint changes permit team_admin and attributed membership writes. The existing unique triage_digest column now holds either a developer or team key digest; all lookups require the matching role. login_windows stores hashed source addresses, attempts and expiry. Expired entries are pruned on subsequent logins. Before upgrading, back up the full database. Older constraints cannot represent new events: restore a matching isolated pre-upgrade snapshot and reconcile access revocations and history before cutover.
+
+014 adds provider_trials. Apply via the transactional migration runner before starting the new API. For rollback stop writers and restore the entire pre-014 snapshot with prior code; dropping trials alone would orphan ledger reservations. Inspect running trials after interruptions; do not repeat execution automatically.

@@ -321,3 +321,6 @@ Use separate team-only capabilities, not a copy of the project key. Recheck the 
 
 ### Offline provider boundary
 Allow only versioned local implementations. The normalized transport receives case ID, answer and up to five excerpts, not the reference or project credentials. Validate identity, rank and shape before persistence. Keep stored samples authoritative across configuration changes. Never put network calls in the sampling transaction.
+
+### Approved sandbox trial
+Serialize reservations by project, insert the hold and unique run record together, then release the connection before local assessment. Settle and store results atomically. Generic billing cannot close trial events. One run is one idempotency key. A process crash can strand a reservation; reconcile before introducing live providers.

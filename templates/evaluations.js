@@ -40,6 +40,9 @@ workspace.addEventListener("submit", async function submitEvaluation(event) {
         form.runId = crypto.randomUUID();
       }
       body.id = form.runId;
+    } else if (form.classList.contains("trial")) {
+      path = "/v1/evaluations/" + form.dataset.run + "/trial";
+      body = {approved:form.querySelector("input[type=checkbox]").checked, cap_micros:Number(form.dataset.cap)};
     } else if (form.classList.contains("sample")) {
       path = "/v1/evaluations/" + form.dataset.run + "/samples";
       body = {population:form.dataset.population, count:Number(form.querySelector("input[type=number]").value)};
@@ -49,13 +52,17 @@ workspace.addEventListener("submit", async function submitEvaluation(event) {
     }
     const response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + credential}, body:JSON.stringify(body)});
     if (!response.ok) {
+      if (response.status === 409 && form.classList.contains("trial")) {
+        output.textContent = "Check sandbox credits in Billing or reload to see a previous trial.";
+        return;
+      }
       output.textContent = ({429:"Not enough cases left in this evaluation pool.",401:"Check the project admin key.",404:"Not found for this project.",409:"Name, version or run conflict. Reload to check history.",413:"Request exceeds 64 KiB.",422:"Check required fields, unique case IDs, repository and commit."})[response.status] || "Unable to save.";
       return;
     }
     const result = await response.json();
     if (form.id === "dataset") location.assign("?dataset=" + result.id + "&version=" + result.version);
     else if (form.id === "execute") location.assign("?dataset=" + id + "&version=" + version + "&run=" + result.id);
-    else if (form.classList.contains("sample")) location.reload();
+    else if (form.matches(".sample, .trial")) location.reload();
     else {
       form.querySelector("b").textContent = "Human review: " + result.verdict;
       output.textContent = "Saved.";

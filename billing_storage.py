@@ -64,53 +64,65 @@ def balances(db: Any, project: UUID, cycle: int) -> tuple[int, int]:
 def post(project: UUID, event: UUID, kind: str, amount: int, outcome: str) -> dict:
     with storage.connect() as db:
         db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
-        cycle = month()
-        rows = {
-            r["kind"]: r
-            for r in db.execute(
-                "SELECT * FROM credit_events WHERE project=%s AND id=%s",
-                (project, event),
-            )
-        }
-        if kind in rows:
-            old = rows[kind]
-            if (old["amount"], old["outcome"]) != (amount, outcome):
-                raise Conflict
-            return old
-        if kind == "invoice":
-            if (
-                rows
-                or amount != GRANT
-                or db.execute(
-                    "SELECT 1 FROM credit_events WHERE project=%s AND kind='invoice' AND cycle=%s",
-                    (project, cycle),
-                ).fetchone()
-            ):
-                raise Conflict
-            prior, fresh = 0, GRANT
-        elif kind == "hold":
-            available, new = balances(db, project, cycle)
-            if rows or not 0 < amount <= available + new:
-                raise Conflict
-            prior = -min(available, amount)
-            fresh = -amount - prior
-        elif kind == "close":
-            hold = rows.get("hold")
-            if not hold or not 0 <= amount <= hold["amount"]:
-                raise Conflict
-            # Return unused newest funds first to their ORIGINAL vintage.
-            cycle = hold["cycle"]
-            unused = hold["amount"] - amount
-            fresh = min(unused, -hold["current_delta"])
-            prior = unused - fresh
-        else:
+        if db.execute(
+            "SELECT 1 FROM provider_trials WHERE project=%s AND event=%s",
+            (project, event),
+        ).fetchone():
             raise Conflict
-        result = db.execute(
-            "INSERT INTO credit_events(project,id,kind,cycle,prior_delta,current_delta,outcome,amount) VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
-            (project, event, kind, cycle, prior, fresh, outcome, amount),
-        ).fetchone()
-        assert result
-        return result
+        return post_locked(db, project, event, kind, amount, outcome)
+
+
+def post_locked(
+    db: Any, project: UUID, event: UUID, kind: str, amount: int, outcome: str
+) -> dict:
+    """Caller holds the project row lock through commit."""
+    cycle = month()
+    rows = {
+        r["kind"]: r
+        for r in db.execute(
+            "SELECT * FROM credit_events WHERE project=%s AND id=%s",
+            (project, event),
+        )
+    }
+    if kind in rows:
+        old = rows[kind]
+        if (old["amount"], old["outcome"]) != (amount, outcome):
+            raise Conflict
+        return old
+    if kind == "invoice":
+        if (
+            rows
+            or amount != GRANT
+            or db.execute(
+                "SELECT 1 FROM credit_events WHERE project=%s AND kind='invoice' AND cycle=%s",
+                (project, cycle),
+            ).fetchone()
+        ):
+            raise Conflict
+        prior, fresh = 0, GRANT
+    elif kind == "hold":
+        available, new = balances(db, project, cycle)
+        if rows or not 0 < amount <= available + new:
+            raise Conflict
+        prior = -min(available, amount)
+        fresh = -amount - prior
+    elif kind == "close":
+        hold = rows.get("hold")
+        if not hold or not 0 <= amount <= hold["amount"]:
+            raise Conflict
+        # Return unused newest funds first to their ORIGINAL vintage.
+        cycle = hold["cycle"]
+        unused = hold["amount"] - amount
+        fresh = min(unused, -hold["current_delta"])
+        prior = unused - fresh
+    else:
+        raise Conflict
+    result = db.execute(
+        "INSERT INTO credit_events(project,id,kind,cycle,prior_delta,current_delta,outcome,amount) VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+        (project, event, kind, cycle, prior, fresh, outcome, amount),
+    ).fetchone()
+    assert result
+    return result
 
 
 def summary(project: UUID) -> dict:

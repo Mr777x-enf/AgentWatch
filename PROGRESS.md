@@ -118,3 +118,6 @@ Next: provider configuration and offline transport contracts; require explicit a
 
 ### Offline evaluation providers
 Implemented version selection, normalized evidence transport and dashboard status. Nine evaluation tests passed locally including PostgreSQL isolation, retry, quota and denial cases. After narrowing exception handling, eight unit cases passed again; Ruff and mypy clean. Not deployed. No semantic scoring or live calls. Next: provider execution approval and cost controls outside the database transaction; SSO and hosted operations remain open.
+
+### Approved sandbox trials
+Implemented migration 014, project-scoped capped reservations, offline execution, receipts and dashboard controls. Local evaluation and billing suites passed (10 tests); reran all 9 evaluation tests with failure refund, replay and rendered receipt assertions. Ruff, mypy, JS syntax and registry passed. No live calls, deployment or browser interaction test. Next: recover interrupted running reservations before enabling external execution.

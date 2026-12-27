@@ -113,3 +113,6 @@ On Team, use the project admin key to issue a Team admin login. Save the separat
 
 ### Offline evaluation provider
 Before launching, optionally set `$env:AGENTWATCH_JUDGE = "local/normalized-v1"` in PowerShell. This finds case-insensitive evidence across whitespace differences in the first five excerpts. It does not change exact reference matching or infer correctness. Remove the variable to restore literal matching. No API key or network required.
+
+### Try the sandbox credit flow
+With simulated credits available in Billing, open an answered run in Evaluations and expand Sandbox trial. Review the quote, check approval and enter the project admin key. This runs normalized matching locally once per run, separately from free sampling. It never calls an external provider or charges real money.

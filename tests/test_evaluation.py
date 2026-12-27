@@ -131,6 +131,27 @@ def test_versioned_evaluations(monkeypatch):
         assert post(path, run).status_code == 200
         assert post(path, {**run, "label": "Changed"}).status_code == 409
         detail = "/v1/evaluations/" + run["id"]
+        import billing_storage as ledger
+
+        target = detail + "/trial"
+        approval = {"approved": True, "cap_micros": 1000}
+        assert post(target, approval, key).status_code == 401
+        assert post(target, approval, foreign_admin).status_code == 404
+        assert post(target, {**approval, "approved": False}).status_code == 403
+        assert post(target, approval).status_code == 409
+        owner = storage.identify(key)
+        assert owner
+        ledger.post(owner, uuid4(), "invoice", ledger.GRANT, "invoice")
+        assert post(target, {**approval, "cap_micros": 999}).status_code == 409
+        receipt = post(target, approval).json()
+        assert receipt["state"] == "completed" and receipt["reserved"] == 1000
+        assert post(target, approval).json() == receipt
+        assert post(target, {**approval, "cap_micros": 2000}).status_code == 409
+        with storage.connect() as db:
+            assert ledger.balances(db, owner, ledger.month()) == (
+                0,
+                ledger.GRANT - 1000,
+            )
         review = {"case_id": "login", "verdict": "incorrect"}
         assert post(detail + "/reviews", review, foreign_admin).status_code == 404
         assert post(detail + "/reviews", review).status_code == 200
@@ -185,6 +206,22 @@ def test_versioned_evaluations(monkeypatch):
                 pool.map(lambda target: post(target, request).status_code, paths)
             )
         assert sorted(codes) == [200, 429, 429, 429]
+        from judging import ProviderUnavailable
+
+        def unavailable(*args):
+            raise ProviderUnavailable
+
+        with monkeypatch.context() as patch:
+            patch.setattr("trial_storage.assess_cases", unavailable)
+            failed = paths[0].removesuffix("samples") + "trial"
+            assert post(failed, approval).json()["state"] == "failed"
+        assert post(failed, approval).json()["state"] == "failed"
+        with storage.connect() as db:
+            assert ledger.balances(db, owner, ledger.month()) == (
+                0,
+                ledger.GRANT - 1000,
+            )
+        assert "1000 micro-USD reserved at approval" in http.get(page, auth=auth).text
         assert (
             post(
                 detail + "/samples", {"population": "suspicious", "count": 1}

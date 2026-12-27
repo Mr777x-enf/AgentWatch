@@ -56,3 +56,5 @@ The single page template takes rows, selected trace t, spans, findings, counts, 
 [Migration 013](migrations/013.sql) extends the role and audit constraints. [Viewer admission](api.py) calls reserve_login and refund_login in [member storage](member_storage.py). [Team routes](member_routes.py) resolve project and actor from a scoped key. [Team tests](tests/test_members.py) cover delegation, denial, stale credentials, window expiry and concurrent admission.
 
 Evaluation samples: evaluation_routes.py displays the active provider; evaluation_storage.py resolves it after checking retries. judging.py owns the offline evidence request, reply validation and matching.
+
+Trial path: evaluations.js submits the displayed cap to evaluation_routes.py. trial_storage.py uses migration 014 and billing_storage.post_locked for reservation and settlement around local normalized assessment.

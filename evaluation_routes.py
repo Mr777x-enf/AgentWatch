@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import HTTPBearer
 
+import billing_storage as ledger
 import evaluation_storage as store
+import trial_storage as trials
 from evaluation import Dataset, Review, Run, compare
 from judging import ProviderUnavailable, Sample, configured_judge
 
@@ -67,6 +69,17 @@ def register(app, viewer, templates):
     def human_review(run: UUID, data: Review, project=Depends(admin)):
         store.review(project, run, data)
         return data
+
+    @router.post("/v1/evaluations/{run}/trial")
+    def trial(run: UUID, data: trials.Approval, project=Depends(admin)):
+        try:
+            return trials.trial(project, run, data)
+        except PermissionError:
+            raise HTTPException(403, "explicit approval required") from None
+        except ledger.Conflict:
+            raise HTTPException(
+                409, "check answered cases, cap and sandbox credits"
+            ) from None
 
     @router.post("/v1/evaluations/{run}/samples")
     def sample(run: UUID, data: Sample, project=Depends(admin)):
@@ -133,6 +146,9 @@ def register(app, viewer, templates):
             context={
                 "catalog": catalog,
                 "judge_version": judge_version,
+                "trial": trials.status(project, active["id"]) if active else None,
+                "quote": trials.UNIT_MICROS
+                * sum(bool(o.get("answer")) for o in observed.values()),
                 "pools": store.budgets(project),
                 "selected": selected,
                 "version": version,

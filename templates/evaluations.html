@@ -26,7 +26,20 @@
 {% if delta.complete %} · Hit@5 Δ {{'%+.3f'|format(delta.hit_delta)}} · MRR@5 Δ {{'%+.3f'|format(delta.mrr_delta)}}{% else %} · Incomplete retrieval evidence. Deltas withheld.{% endif %}
 <br>Changed scores: {{delta.changed|join(', ') or 'None'}}</div>{% endif %}
 {% else %}<p>No runs yet. Add ranked results below to evaluate this version.</p>{% endif %}</section>
-{% if active %}<section><details><summary>Offline judge · sampling and review</summary>
+{% if active %}
+<section><details><summary>Sandbox trial · all answered cases</summary>
+{% if trial %}
+<p>{{trial.judge}} · {{trial.state}} · {{trial.reserved}} micro-USD reserved at approval · cap {{trial.cap}}. Failed trials refund the full reservation.</p>
+{% for item in trial.results or [] %}<p><b>{{item.case_id}}</b> · {{item.reason}}{% if item.support_rank %} #{{item.support_rank}}{% endif %}</p>{% endfor %}
+{% elif quote %}
+<p>One local/normalized-v1 trial per run. Uses simulated billing credits only. No network or real payment.</p>
+<form class="trial" data-run="{{active.id}}" data-cap="{{quote}}">
+<label><input type="checkbox" required> Approve {{quote}} micro-USD of sandbox credits (1,000 per answered case)</label>
+<label>Project admin key <input type="password" required autocomplete="off"></label>
+<button>Run sandbox trial</button><output></output></form>
+{% else %}<p>No answered cases to evaluate.</p>{% endif %}
+</details></section>
+<section><details><summary>Offline judge · sampling and review</summary>
 <p>New samples: {{ judge_version or "offline judge unavailable" }} · $0 · no AI provider. Each pool samples answered cases once per run. Suspicious cases are retrieval misses or reference mismatches. Samples can overlap; never combine their scores.</p>
 {% for name,pool in pools.items() %}{% set sample=active.samples.get(name) %}
 <h2>{{name|capitalize}} · {{pool.used}} / {{pool.allowance}} used this UTC month</h2>
