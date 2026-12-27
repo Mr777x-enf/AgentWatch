@@ -330,3 +330,6 @@ Use database time and the existing project lock to serialize timeout refunds wit
 
 ### Live evidence boundary
 One project allowlist and explicit administrator consent for both data and charges. Reuse pinned httpx with fixed HTTPS origin, no ambient proxy, redirects, tools or retries. Commit the per-case claim before sending and keep ambiguous outcomes blocked, separate from local refunds. Store only verdict and usage, not provider text.
+
+### Live dashboard
+Share a single evidence projection between preview and provider. Receipt lookup is the default submit action; payment requires a separate button and two affirmative choices. Never render provider credentials. Bind dashboard requests to the viewed project as well as the bearer identity.

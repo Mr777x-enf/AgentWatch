@@ -127,3 +127,6 @@ Implemented startup and minute checks for stale local holds. Ten local evaluatio
 
 ### Opt-in live evidence API
 Migration 015, provider adapter and project-admin endpoints implemented. Nine evaluation tests passed locally with PostgreSQL and mocked HTTP including consent denial, project isolation, replay and timeout. Ruff, mypy and registry clean. No paid execution, real provider verification or deployment. Next: dashboard evidence preview, explicit dual approval and receipt lookup. Unresolved calls require manual reconciliation; pricing assumptions are not a billing guarantee.
+
+### Live dashboard
+Implemented case preview, consent, project mismatch denial and receipt UI. Nine evaluation tests passed. Local Chrome smoke verified escaped preview, checkbox gating, key clearing and receipt lookup against mocked provider execution. Ruff, mypy and JS syntax passed. No real charge or deployment. Next: project-wide live budget and unresolved receipt reconciliation.

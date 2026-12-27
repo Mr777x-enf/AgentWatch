@@ -62,3 +62,5 @@ Trial path: evaluations.js submits the displayed cap to evaluation_routes.py. tr
 Both local launchers use local.serve maintenance: trial_storage.recover_interrupted checks the authenticated project on startup and each minute; hourly retention remains separate.
 
 Live checks: evaluation_routes.py authenticates administrators, live_storage.py claims migration 015 rows and records receipts, live_provider.py gates consent and validates the fixed OpenAI response.
+
+evaluation_routes.py supplies live_provider.evidence and configuration status to evaluations.html. evaluations.js clears the admin key and submits either a read-only receipt lookup or an approved single-case check.

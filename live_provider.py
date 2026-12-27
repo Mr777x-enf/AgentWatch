@@ -24,6 +24,24 @@ class Consent(StrictModel):
     cap_micros: int = Field(strict=True, ge=1, le=20000000)
 
 
+def evidence(obs: dict) -> dict | None:
+    excerpts = [r["excerpt"] for r in (obs.get("ranked") or [])[:5] if r.get("excerpt")]
+    if not obs.get("answer") or not excerpts:
+        return None
+    return {"answer": obs["answer"], "excerpts": excerpts}
+
+
+def enabled(project: UUID) -> bool:
+    key = os.environ.get("OPENAI_API_KEY", "")
+    return not (
+        os.environ.get("AGENTWATCH_LIVE_PROJECT") != str(project)
+        or not key
+        or not key.isascii()
+        or not key.isprintable()
+        or " " in key
+    )
+
+
 def authorize(project: UUID, consent: Consent) -> str:
     if (
         not consent.approve_export
@@ -32,16 +50,9 @@ def authorize(project: UUID, consent: Consent) -> str:
         or consent.cap_micros < QUOTE
     ):
         raise PermissionError
-    key = os.environ.get("OPENAI_API_KEY", "")
-    if (
-        os.environ.get("AGENTWATCH_LIVE_PROJECT") != str(project)
-        or not key
-        or not key.isascii()
-        or not key.isprintable()
-        or " " in key
-    ):
+    if not enabled(project):
         raise ProviderUnavailable
-    return key
+    return os.environ["OPENAI_API_KEY"]
 
 
 def check(key: str, evidence: dict) -> tuple[str, int, int]:

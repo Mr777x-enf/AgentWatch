@@ -58,3 +58,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Recover interrupted offline sandbox trials and refund their holds without rerunning work or accepting late results.
 
 - Added opt-in single-case OpenAI evidence checks with explicit export and spending consent, durable replay protection and scoped receipts.
+
+- Added evidence previews, separate data and payment approvals, and receipt lookup to Evaluations.

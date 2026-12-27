@@ -63,6 +63,23 @@
 <p>Reference: {{c.reference_answer or 'Unavailable'}}<br>Observed answer: {{obs.answer if obs and obs.answer else 'Unavailable'}}</p>
 {% if row %}Top five: {% if obs and obs.ranked is not none %}{% for item in obs.ranked[:5] %}<code>{{loop.index}}. {{item.file}} {{item.symbol or ''}}</code> {% else %}Empty ranking{% endfor %}{% else %}Unavailable{% endif %}
 <p>Reciprocal rank: {{metric(row.rr)}} · Exact answer: {{'Unavailable' if row.exact_match is none else ('Match' if row.exact_match else 'Different')}}</p>
+{% set payload=evidence(obs) if obs else none %}
+{% if payload %}
+<details><summary>OpenAI evidence check · {{'Paid' if live_enabled else 'Disabled'}}</summary>
+<form class="live" data-run="{{active.id}}" data-case="{{c.id}}" data-project="{{live_project}}" data-model="{{live_model}}" data-cap="{{live_quote}}">
+<p>Case <b>{{c.id}}</b> · {{live_model}}</p>
+<label>Project admin key <input type="password" autocomplete="off" required></label>
+<button type="submit" value="receipt">Look up receipt</button>
+{% if live_enabled %}
+<p>Only the answer and excerpts below will be sent. Review them for sensitive information.</p>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{payload|tojson(indent=2)}}</pre>
+<label><input type="checkbox" class="export"> I approve sending this evidence to OpenAI.</label>
+<label><input type="checkbox" class="charge"> I approve real provider charges for this case up to USD {{'%.6f'|format(live_quote/1000000)}} at standard rates.</label>
+<p>Not sandbox credits. This estimate is not a provider-enforced spending limit. Check your account rates first.</p>
+<button type="submit" value="send" disabled>Send paid check</button>
+{% else %}<p>Live checks are disabled for this project. Existing receipts remain available.</p>{% endif %}
+<output aria-live="polite"></output></form></details>
+{% endif %}
 <form class="review" data-run="{{active.id}}" data-case="{{c.id}}"><b>Human review: {{active.reviews.get(c.id,'pending')}}</b>
 <label>Answer verdict <select><option>uncertain</option><option>correct</option><option>incorrect</option></select></label>
 <label>Admin key <input type="password" required autocomplete="off"></label><button>Save review</button><output></output></form>{% endif %}</details><hr>{% endfor %}</section>

@@ -15,9 +15,62 @@ upload.addEventListener("change", async function importFile() {
   }
 });
 
+function updateConsent(form) {
+  const send = form.querySelector('[value="send"]');
+  if (send) send.disabled = form.dataset.busy === "yes" || !form.querySelector(".export").checked || !form.querySelector(".charge").checked;
+}
+
+workspace.querySelectorAll("form.live").forEach(form => {
+  form.addEventListener("change", () => updateConsent(form));
+});
+
+async function liveCheck(form, action) {
+  if (form.dataset.busy === "yes") return;
+  const paid = action === "send";
+  const {run, project, model, cap} = form.dataset;
+  const caseId = form.dataset.case;
+  const key = form.querySelector("input[type=password]");
+  const output = form.querySelector("output");
+  const options = {headers: {Authorization: "Bearer " + key.value, "X-Preview-Project": project}};
+  let path = "/v1/evaluations/" + run + "/live";
+  if (paid) {
+    if (!form.querySelector(".export")?.checked || !form.querySelector(".charge")?.checked) return;
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify({case_id:caseId, model, cap_micros:Number(cap), approve_export:true, approve_charge:true});
+  } else {
+    path += "/" + encodeURIComponent(caseId);
+  }
+  form.reset();
+  key.value = "";
+  form.dataset.busy = "yes";
+  form.querySelectorAll("button,input").forEach(control => control.disabled = true);
+  output.textContent = paid ? "Submitting one check…" : "Looking up receipt…";
+  try {
+    const response = await fetch(path, options);
+    if (!response.ok) {
+      output.textContent = ({401:"Check the project admin key.",403:"Approval rejected.",404:"No matching record for this project.",503:"Live checks are disabled."})[response.status] || "Check the receipt before proceeding.";
+      return;
+    }
+    const result = await response.json();
+    output.textContent = result.state === "completed"
+      ? result.verdict + " · " + result.input_tokens + " input tokens · " + result.output_tokens + " output tokens"
+      : "Outcome unknown. Check provider usage before taking further action.";
+    const send = form.querySelector('[value="send"]');
+    if (send) send.remove();
+  } catch {
+    output.textContent = "Connection interrupted. Look up the receipt before proceeding.";
+  } finally {
+    delete form.dataset.busy;
+    form.querySelectorAll("button,input").forEach(control => control.disabled = false);
+    updateConsent(form);
+  }
+}
+
 workspace.addEventListener("submit", async function submitEvaluation(event) {
   event.preventDefault();
   const form = event.target;
+  if (form.matches(".live")) return liveCheck(form, event.submitter?.value);
   const key = form.querySelector("input[type=password]");
   const credential = key.value;
   key.value = "";

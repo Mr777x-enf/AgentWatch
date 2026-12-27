@@ -4,7 +4,7 @@ from uuid import UUID
 
 from evaluation_storage import Missing
 from judging import ProviderUnavailable
-from live_provider import MODEL, Consent, authorize, check
+from live_provider import MODEL, Consent, authorize, check, evidence
 from storage import connect
 
 
@@ -17,13 +17,8 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
         WHERE project=%s AND id=%s AND item->>'case_id'=%s""",
             params,
         ).fetchone()
-        if not row or not row["item"].get("answer"):
-            raise Missing
-        obs = row["item"]
-        excerpts = [
-            r["excerpt"] for r in (obs.get("ranked") or [])[:5] if r.get("excerpt")
-        ]
-        if not excerpts:
+        payload = evidence(row["item"]) if row else None
+        if not payload:
             raise Missing
         claimed = db.execute(
             """INSERT INTO live_checks(project,run,case_id,model,cap_micros)
@@ -33,9 +28,7 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
         if not claimed:
             return receipt(project, run, consent.case_id)
     try:
-        verdict, inputs, outputs = check(
-            key, {"answer": obs["answer"], "excerpts": excerpts}
-        )
+        verdict, inputs, outputs = check(key, payload)
     except ProviderUnavailable:
         return {"state": "unknown", "model": MODEL}
     with connect() as db:

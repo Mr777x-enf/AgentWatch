@@ -8,6 +8,7 @@ from fastapi.security import HTTPBearer
 
 import billing_storage as ledger
 import evaluation_storage as store
+import live_provider
 import live_storage
 import trial_storage as trials
 from evaluation import Dataset, Review, Run, compare
@@ -73,11 +74,15 @@ def register(app, viewer, templates):
         return data
 
     @router.get("/v1/evaluations/{run}/live/{case_id}")
-    def live_receipt(run: UUID, case_id: str, project=Depends(admin)):
+    def live_receipt(request: Request, run: UUID, case_id: str, project=Depends(admin)):
+        if request.headers.get("X-Preview-Project", str(project)) != str(project):
+            raise store.Missing
         return live_storage.receipt(project, run, case_id)
 
     @router.post("/v1/evaluations/{run}/live")
-    def live(run: UUID, data: Consent, project=Depends(admin)):
+    def live(request: Request, run: UUID, data: Consent, project=Depends(admin)):
+        if request.headers.get("X-Preview-Project", str(project)) != str(project):
+            raise store.Missing
         try:
             return live_storage.execute(project, run, data)
         except PermissionError:
@@ -175,6 +180,11 @@ def register(app, viewer, templates):
                 "prior": prior,
                 "delta": delta,
                 "observed": observed,
+                "live_project": str(project),
+                "live_enabled": live_provider.enabled(project),
+                "live_model": live_provider.MODEL,
+                "live_quote": live_provider.QUOTE,
+                "evidence": live_provider.evidence,
             },
         )
 

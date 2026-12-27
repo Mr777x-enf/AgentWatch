@@ -187,9 +187,26 @@ def test_versioned_evaluations(monkeypatch):
 
             patch.setattr("live_provider.httpx.Client", FakeClient)
             patch.delenv("AGENTWATCH_LIVE_PROJECT", raising=False)
+            preview = f"/evaluations?dataset={dataset}&version=1&run=" + live_run["id"]
+            disabled = http.get(preview, auth=auth).text
+            assert "Look up receipt" in disabled and "Send paid check" not in disabled
             assert post(endpoint, consent).status_code == 503
             patch.setenv("AGENTWATCH_LIVE_PROJECT", str(owner))
             patch.setenv("OPENAI_API_KEY", "test-only")
+            enabled = http.get(preview, auth=auth).text
+            assert "Send paid check" in enabled and "test-only" not in enabled
+            assert "USD 0.302304" in enabled
+            assert (
+                http.post(
+                    endpoint,
+                    json=consent,
+                    headers={
+                        "Authorization": "Bearer " + admin,
+                        "X-Preview-Project": str(uuid4()),
+                    },
+                ).status_code
+                == 404
+            )
             for change in (
                 {"approve_export": False},
                 {"approve_charge": False},
