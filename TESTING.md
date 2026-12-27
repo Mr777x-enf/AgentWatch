@@ -48,3 +48,5 @@ Workspace checks: verify the current navigation item on each viewer page. At 136
 Install Node development dependencies before pytest. Run npm test in packages/sdk-typescript, then python -m pytest -q tests/test_clients.py tests/test_viewer.py from the root. The TCP contract includes an additional two-span OTel request with private attributes excluded. The workspace test creates a disposable database, exercises init, checks serve with a substituted Uvicorn entry point, authenticates from a fresh interpreter and verifies rotation. python drill.py additionally verifies post-restore viewer lookup.
 
 Run pytest -q tests/test_members.py tests/test_incidents.py tests/test_viewer.py. For manual Team checks, create a developer, clear one-time credentials, list members, revoke and confirm the old login and triage key are rejected. Check Windows CI uses its own user SID on the test cluster, not broad ACL grants.
+
+Audit checks: run pytest -q tests/test_members.py tests/test_incidents.py. Verify an unavailable event writer rolls back create, revoke and triage; stale edits add no event. On Team create and revoke a developer, then reload the audit log with the admin key.

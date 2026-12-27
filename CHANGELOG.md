@@ -44,3 +44,6 @@ Hosted initdb could not read the temporary password file. Grant the runner user 
 
 ## Named project members
 Added Team, named Basic logins, developer triage-only keys, admin-controlled issue/revoke and migration 011. Existing demo and billing credentials are unchanged.
+
+## Project audit log
+Added migration 012, administrator-only audit history in Team and transaction-bound event recording for named membership and incident triage.

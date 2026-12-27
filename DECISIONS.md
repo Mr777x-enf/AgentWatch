@@ -312,3 +312,6 @@ Use AsyncLocalStorage and weak span ownership, not one aggregate per span. Pin @
 
 ## ADR-031: Named logins and separate incident capability
 Retain HTTP Basic compatibility with the project viewer. Use globally unique names to select one salted verifier without trusting a client project identifier. Give developers a high-entropy triage token rather than expanding the shared admin dependency. Keep existing sandbox billing roles independent. Tradeoffs: no SSO, self-service rotation, login throttling or session management yet.
+
+## ADR-032: Atomic project activity history
+Write membership and triage events on the mutation connection, not asynchronously. Fail closed on storage failure. Resolve the developer with a shared row lock in the triage transaction to order concurrent revocation. Retain IDs rather than names, owner text or credentials. Shared admin actions cannot identify a person. Revisit retention and independent archival before hosted use.

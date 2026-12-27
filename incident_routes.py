@@ -7,17 +7,11 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
+import audit_storage
 import incident_storage as repo
 import storage
 from incidents import Status
-from member_storage import triage_project
-
-
-def triager(auth=Depends(HTTPBearer())) -> UUID:
-    project = triage_project(auth.credentials)
-    if not project:
-        raise HTTPException(401)
-    return project
+from member_storage import triage_identity
 
 
 class Triage(BaseModel):
@@ -61,8 +55,12 @@ def register(app, viewer, templates):
         return load(project, incident)[1]
 
     @router.post("/v1/incidents/{incident}/triage")
-    def update(incident: UUID, data: Triage, project=Depends(triager)):
+    def update(incident: UUID, data: Triage, auth=Depends(HTTPBearer())):
         with storage.connect() as db:
+            identity = triage_identity(db, auth.credentials)
+            if not identity:
+                raise HTTPException(401)
+            project, actor = identity
             row = repo.triage(
                 db, project, incident, data.status, data.owner, data.expected
             )
@@ -70,6 +68,14 @@ def register(app, viewer, templates):
                 if not any(r["id"] == incident for r in repo.listing(db, project)):
                     raise HTTPException(404)
                 raise HTTPException(409, "refresh the incident")
+            audit_storage.record(
+                db,
+                project,
+                "incident.triaged",
+                incident,
+                actor=actor,
+                revision=row["revision"],
+            )
             return row
 
     @router.get("/incidents.js", include_in_schema=False)

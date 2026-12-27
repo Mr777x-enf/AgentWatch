@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+import audit_storage
 import member_storage as members
 from evaluation_routes import admin
 
@@ -26,6 +27,10 @@ def register(app, viewer, templates):
     @app.get("/team.js", include_in_schema=False)
     def script():
         return FileResponse("templates/team.js", media_type="text/javascript")
+
+    @app.get("/v1/audit")
+    def audit(project=Depends(admin)):
+        return audit_storage.recent(project)
 
     @app.get("/v1/members")
     def listing(project=Depends(admin)):

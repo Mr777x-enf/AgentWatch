@@ -142,3 +142,5 @@ Shared navigation collapses to two rows on mobile. Dashboard trace rows stack be
 Migration 010 makes compatible viewer lookup independent of process lifetime. Readiness requires persisted settings. The Node bridge owns up to 64 completed span records and one overflow marker per outer async request, then submits a single trace candidate and counter update through the existing exporter.
 
 Named viewers and developers inherit project read access. Only developers receive a dedicated incident-write credential. The project admin bearer remains the authority for membership, not the browser's current viewer identity. No client-supplied project selector is used.
+
+Project activity is separate from incident history. Successful membership and triage writes append minimal metadata to the same transaction. Team retrieves events with the admin key, not the browser viewer session.

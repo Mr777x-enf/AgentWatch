@@ -73,3 +73,6 @@ viewer_settings contains a single database-wide random UUID salt. Migration repl
 
 ## Migration 011
 project_members holds a unique username, project-local ID, role, per-member random salt and password verifier, optional unique developer key digest, and creation timestamp. Applied transactionally with existing migrations. No demo or billing role changes. Back up before migration; restore to an isolated database and verify membership and project isolation. Coordinate schema and application rollback: old code cannot authenticate named users. Reconcile revocations before reopening access after restore.
+
+## Migration 012
+project_audit retains event metadata with project and sequence primary key. Actor and target UUIDs survive member removal. Statement trigger rejects update, delete and truncate. The project foreign key restricts project deletion. No backfill. Stop writers and retain an isolated backup before applying. To roll back restore the matching application and pre-migration backup in isolation; preserve subsequent audit history separately and reconcile changes before cutover.

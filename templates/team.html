@@ -19,7 +19,7 @@ code{display:block;white-space:pre-wrap;margin:14px 0}
 <p>Viewers can read this project's dashboards. Developers also receive a separate key to update incident status and ownership. Neither role can approve fixes or manage billing.</p>
 <section class="panel"><h2>Project administrator</h2>
 <p>Each action uses the project associated with the admin key. Re-enter it after each action.</p>
-<form id="list"><label>Admin key<input type="password" id="key" required autocomplete="off"></label><button>Load members</button></form>
+<form id="list"><label>Admin key<input type="password" id="key" required autocomplete="off"></label><button>Load members</button><button type="button" id="load-audit">View audit log</button></form>
 <output id="notice" role="status"></output></section>
 <section class="panel"><h2>Create login</h2>
 <form id="create"><label>Username<input required pattern="[a-z][a-z0-9_.\-]{2,47}" placeholder="alex" maxlength="48" id="username" autocomplete="off"></label>
@@ -27,4 +27,7 @@ code{display:block;white-space:pre-wrap;margin:14px 0}
 <p>Use 3–48 lowercase letters, digits, dots, underscores or hyphens. Start with a letter. Usernames are unique across this server.</p>
 <div hidden id="issued">Shown once. Save these credentials securely before continuing.<code></code><button id="hide">Clear credentials</button></div></section>
 <section class="panel"><h2>Named members</h2><div id="members">Load members to review or revoke access.</div></section>
+<section class="panel" id="audit" hidden><h2 tabindex="-1">Project audit log</h2>
+<p>Latest 100 successful membership and triage changes. Developer IDs remain available after access is revoked. Admin actions use the shared project key.</p>
+<div id="events"></div></section>
 </div></main><script src="/team.js" defer></script></body></html>

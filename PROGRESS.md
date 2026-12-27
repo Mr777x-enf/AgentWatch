@@ -1,5 +1,5 @@
 # AgentWatch Implementation Progress
-Last updated: 2026-12-27. Last verified milestone: named team access.
+Last updated: 2026-12-27. Last verified milestone: project audit history.
  
 Phase | Total tasks | Completed | In progress | Blocked | Status
 ---|---|---|---|---|---
@@ -97,9 +97,14 @@ Verification: 41 tests in full run before final launcher test expansion, 6 targe
 
 Next: named identities and role separation, then provider integration and production safeguards. No hosted deployment, real charges, repository remediation or package releases. OpenTelemetry is explicitly scoped, not auto-instrumentation.
 
-# Next Session Handoff
+## Previous checkpoint (named team)
 Named team access: apply migration 011 via python local_workspace.py migrate after backup, or run python local.py --admin for a fresh demo. Team creates named viewer and developer logins. Developer tokens authorize triage only. No live provider, production deployment or charges.
 
 CI: first hosted run failed on Windows initdb password file access. Runner-only SID grant in 18b92e8 passed hosted run 52141090759. Team changes verified locally: nine member, incident and viewer tests passed in 190.59s with existing Starlette warning. Chrome exercised create, one-time clearing, list and revoke at desktop and 390px. Lint, formatting, mypy, JS syntax and registry checks passed.
 
 Next: add attributed audit events for membership and triage. Still missing distributed throttling, named admin sessions, SSO and production provider integration. Browser Basic auth may cache credentials; revoked credentials fail subsequent requests.
+
+# Next Session Handoff
+Project audit history verified locally. Apply migration 012 after backup with python local_workspace.py migrate or use a fresh demo with --admin. Admin access via Team → View audit log. Four targeted member/incident tests passed in 76.04s, including rollback, denial, stale edit, attribution after revocation and append-only checks. Chrome verified creation, revoke, two audit events, key clearing and 390px layout. Ruff, mypy, JS syntax and registry passed. Existing Starlette warning persists. Previous 4380ae8 hosted run passed.
+
+Next: authentication throttling and named administrator identities. Shared admin events currently identify only a credential class. No backfill, external archive or provider calls.

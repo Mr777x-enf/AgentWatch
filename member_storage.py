@@ -5,6 +5,9 @@ import hmac
 import secrets
 from uuid import UUID
 
+import psycopg
+
+import audit_storage
 import storage
 
 
@@ -45,6 +48,7 @@ def create(project: UUID, username: str, role: str) -> dict:
             ),
         ).fetchone()
         assert row
+        audit_storage.record(db, project, "member.created", row["id"], role=role)
         return {**row, "password": password, "triage_key": key}
 
 
@@ -58,21 +62,28 @@ def members(project: UUID) -> list[dict]:
 
 def revoke(project: UUID, member: UUID) -> bool:
     with storage.connect() as db:
-        return (
-            db.execute(
-                "DELETE FROM project_members WHERE project=%s AND id=%s",
-                (project, member),
-            ).rowcount
-            == 1
-        )
-
-
-def triage_project(key: str) -> UUID | None:
-    token = storage.digest(key)
-    with storage.connect() as db:
         row = db.execute(
-            """SELECT id AS project FROM projects WHERE admin_digest=%s
-        UNION ALL SELECT project FROM project_members WHERE role='developer' AND triage_digest=%s""",
-            (token, token),
+            "DELETE FROM project_members WHERE project=%s AND id=%s RETURNING role",
+            (project, member),
         ).fetchone()
-        return row["project"] if row else None
+        if not row:
+            return False
+        audit_storage.record(db, project, "member.revoked", member, role=row["role"])
+        return True
+
+
+def triage_identity(
+    db: psycopg.Connection[dict], key: str
+) -> tuple[UUID, UUID | None] | None:
+    token = storage.digest(key)
+    row = db.execute(
+        "SELECT id FROM projects WHERE admin_digest=%s", (token,)
+    ).fetchone()
+    if row:
+        return row["id"], None
+    row = db.execute(
+        """SELECT project,id FROM project_members
+        WHERE role='developer' AND triage_digest=%s FOR SHARE""",
+        (token,),
+    ).fetchone()
+    return (row["project"], row["id"]) if row else None
