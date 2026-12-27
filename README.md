@@ -102,3 +102,6 @@ await bridge.run({ operation: "search" }, async () => {
 await provider.shutdown();
 await client.close();
 ```
+
+## Named team access
+Start the local demo with --admin or migrate your persistent development database. Open Team and enter the project admin key to create a viewer or developer. Save the generated credentials immediately; they are shown once. Use a separate browser profile to sign in with the new username and password. Developers can paste their separate triage key into the incident form. Revoke and recreate a member to replace credentials. These accounts do not grant billing administration or fix approval.

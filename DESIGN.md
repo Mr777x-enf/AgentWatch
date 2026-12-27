@@ -140,3 +140,5 @@ Project overview reads monthly usage and recent trace metadata in separate proje
 Shared navigation collapses to two rows on mobile. Dashboard trace rows stack below 551px. Explorer search uses only rendered project rows and never sends search text to the server. Fix review retains its incident-specific back link.
 
 Migration 010 makes compatible viewer lookup independent of process lifetime. Readiness requires persisted settings. The Node bridge owns up to 64 completed span records and one overflow marker per outer async request, then submits a single trace candidate and counter update through the existing exporter.
+
+Named viewers and developers inherit project read access. Only developers receive a dedicated incident-write credential. The project admin bearer remains the authority for membership, not the browser's current viewer identity. No client-supplied project selector is used.

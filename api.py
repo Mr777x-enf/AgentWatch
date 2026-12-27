@@ -17,6 +17,8 @@ import demo
 import evaluation_routes
 import fix_routes
 import incident_routes
+import member_routes
+import member_storage
 import storage
 from agentwatch.metrics import BOUNDS_US
 from agentwatch.policy import Policy
@@ -82,6 +84,7 @@ async def guard(request: Request, call_next):
     if request.url.path in (
         "/",
         "/dashboard",
+        "/team",
         "/evaluations",
         "/incidents",
         "/fixes",
@@ -104,8 +107,8 @@ async def unavailable(request, exc):
 
 
 def viewer(credentials=Depends(HTTPBasic())):
-    project = storage.identify(credentials.password, True)
-    if not project or credentials.username != "demo":
+    project = member_storage.authenticate(credentials.username, credentials.password)
+    if not project:
         raise HTTPException(401, headers={"WWW-Authenticate": "Basic"})
     return project
 
@@ -288,3 +291,4 @@ incident_routes.register(app, viewer, templates)
 
 fix_routes.register(app, viewer, templates)
 billing_routes.register(app, viewer, templates)
+member_routes.register(app, viewer, templates)

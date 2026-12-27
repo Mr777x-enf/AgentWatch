@@ -41,3 +41,6 @@ Added migration 010, local persistent workspace commands, admin viewer reset and
 
 ## Windows runner startup
 Hosted initdb could not read the temporary password file. Grant the runner user SID modify access only inside its disposable cluster directory; keep SCRAM authentication. Local runner-mode startup and shutdown passed.
+
+## Named project members
+Added Team, named Basic logins, developer triage-only keys, admin-controlled issue/revoke and migration 011. Existing demo and billing credentials are unchanged.

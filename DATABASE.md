@@ -70,3 +70,6 @@ billing_members stores project-scoped role keys by digest. credit_events keys (p
 
 ## Migration 010
 viewer_settings contains a single database-wide random UUID salt. Migration replay preserves the row; the migration runner commits the ordered SQL transaction together. Back up the entire database including this table and project verifiers. Restore into an isolated target, verify readiness and viewer login before switching. Never regenerate the salt during restore. Pre-010 passwords require admin reset since their process salt was not persisted. A rollback requires the matching pre-upgrade backup and application plus credential reissuance, not simply dropping the table.
+
+## Migration 011
+project_members holds a unique username, project-local ID, role, per-member random salt and password verifier, optional unique developer key digest, and creation timestamp. Applied transactionally with existing migrations. No demo or billing role changes. Back up before migration; restore to an isolated database and verify membership and project isolation. Coordinate schema and application rollback: old code cannot authenticate named users. Reconcile revocations before reopening access after restore.

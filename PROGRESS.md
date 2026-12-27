@@ -1,5 +1,5 @@
 # AgentWatch Implementation Progress
-Last updated: 2026-12-27. Last verified milestone: persistent local workspace and OpenTelemetry.
+Last updated: 2026-12-27. Last verified milestone: named team access.
  
 Phase | Total tasks | Completed | In progress | Blocked | Status
 ---|---|---|---|---|---
@@ -90,9 +90,16 @@ Shared navigation and mobile layout follow-up verified locally across overview, 
 
 Search is limited to recent retained rows. Span bars do not reconstruct timing offsets. Next integration: real OTel completed spans in an isolated local framework fixture. Persistent authentication and production deployment remain separate milestones.
 
-# Next Session Handoff
+## Previous checkpoint (persistent workspace)
 Local persistent workspace and Node OTel processor implemented. See DEPLOYMENT.md for explicit init, migrate and serve commands. Migration 010 changes viewer verification; pre-010 viewer credentials need admin reset. Disposable demo unchanged. Install Node dev dependencies before cross-client tests. Dedicated project Git root, main branch. Historical parent checkout notes above refer to earlier checkpoints.
 
 Verification: 41 tests in full run before final launcher test expansion, 6 targeted tests after adding dedicated database init and loopback serve checks (Uvicorn entry mocked). Ten Node tests passed, including real concurrent HTTP and OTel spans. TCP confirmed one aggregate for nested scopes. Fresh process viewer and restore drill passed (40 traces, 1.065s restore). Ruff, mypy, pip and registry clean. Existing Starlette warning persists.
 
 Next: named identities and role separation, then provider integration and production safeguards. No hosted deployment, real charges, repository remediation or package releases. OpenTelemetry is explicitly scoped, not auto-instrumentation.
+
+# Next Session Handoff
+Named team access: apply migration 011 via python local_workspace.py migrate after backup, or run python local.py --admin for a fresh demo. Team creates named viewer and developer logins. Developer tokens authorize triage only. No live provider, production deployment or charges.
+
+CI: first hosted run failed on Windows initdb password file access. Runner-only SID grant in 18b92e8 passed hosted run 52141090759. Team changes verified locally: nine member, incident and viewer tests passed in 190.59s with existing Starlette warning. Chrome exercised create, one-time clearing, list and revoke at desktop and 390px. Lint, formatting, mypy, JS syntax and registry checks passed.
+
+Next: add attributed audit events for membership and triage. Still missing distributed throttling, named admin sessions, SSO and production provider integration. Browser Basic auth may cache credentials; revoked credentials fail subsequent requests.

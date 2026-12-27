@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team · AgentWatch</title>
+<style>
+{% include "workspace.css" %}
+form,.row{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+label{display:grid;gap:6px;flex:1;min-width:160px}
+button,input,select{font:inherit;border:1px solid #cfd9e2;padding:10px;background:white}
+button{cursor:pointer;color:white;background:#00675f}
+.row{justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #dae3e8}
+.row button{background:white;color:#983300}
+output{display:block;margin:15px 0;color:#065f58}
+#issued{background:#fff6dd;overflow-wrap:anywhere;padding:16px;border-radius:10px}
+code{display:block;white-space:pre-wrap;margin:14px 0}
+</style></head><body>
+{% set workspace_path="/team" %}{% include "workspace.html" %}
+<main class="workspace"><div class="crumb"><b>Workspace / Team</b><span>Project access</span></div>
+<div class="content"><h1>Team access</h1>
+<p>Viewers can read this project's dashboards. Developers also receive a separate key to update incident status and ownership. Neither role can approve fixes or manage billing.</p>
+<section class="panel"><h2>Project administrator</h2>
+<p>Each action uses the project associated with the admin key. Re-enter it after each action.</p>
+<form id="list"><label>Admin key<input type="password" id="key" required autocomplete="off"></label><button>Load members</button></form>
+<output id="notice" role="status"></output></section>
+<section class="panel"><h2>Create login</h2>
+<form id="create"><label>Username<input required pattern="[a-z][a-z0-9_.\-]{2,47}" placeholder="alex" maxlength="48" id="username" autocomplete="off"></label>
+<label>Role<select id="role"><option value="viewer">Viewer</option><option value="developer">Developer</option></select></label><button>Create member</button></form>
+<p>Use 3–48 lowercase letters, digits, dots, underscores or hyphens. Start with a letter. Usernames are unique across this server.</p>
+<div hidden id="issued">Shown once. Save these credentials securely before continuing.<code></code><button id="hide">Clear credentials</button></div></section>
+<section class="panel"><h2>Named members</h2><div id="members">Load members to review or revoke access.</div></section>
+</div></main><script src="/team.js" defer></script></body></html>

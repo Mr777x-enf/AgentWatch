@@ -1,15 +1,23 @@
-"""Project-scoped incident reads and administrator triage."""
+"""Project-scoped incident reads and delegated triage."""
 
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 import incident_storage as repo
 import storage
-from evaluation_routes import admin
 from incidents import Status
+from member_storage import triage_project
+
+
+def triager(auth=Depends(HTTPBearer())) -> UUID:
+    project = triage_project(auth.credentials)
+    if not project:
+        raise HTTPException(401)
+    return project
 
 
 class Triage(BaseModel):
@@ -53,7 +61,7 @@ def register(app, viewer, templates):
         return load(project, incident)[1]
 
     @router.post("/v1/incidents/{incident}/triage")
-    def update(incident: UUID, data: Triage, project=Depends(admin)):
+    def update(incident: UUID, data: Triage, project=Depends(triager)):
         with storage.connect() as db:
             row = repo.triage(
                 db, project, incident, data.status, data.owner, data.expected

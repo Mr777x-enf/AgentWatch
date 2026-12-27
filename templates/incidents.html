@@ -23,7 +23,7 @@
 <details><summary>Update status or owner</summary><form id="triage" data-id="{{item.id}}" data-revision="{{item.revision}}">
 <label>Status <select id="status">{% for status in statuses %}<option {% if status==item.status %}selected{% endif %}>{{status}}</option>{% endfor %}</select></label>
 <label>Owner handle <input id="owner" maxlength="48" value="{{item.owner or ''}}" placeholder="Unassigned"></label>
-<label>Admin key <input type="password" id="credential" required autocomplete="off"></label><button>Save triage</button><output id="message"></output></form></details></section>
+<label>Admin or developer triage key <input type="password" id="credential" required autocomplete="off"></label><button>Save triage</button><output id="message"></output></form></details></section>
 <section><h2>Release comparison</h2>
 {% set c=item.comparison %}<p class="notice"><b>{{c.signal}}</b>{% if c.candidate %} · {{c.baseline}} → {{c.candidate}} · {{'%+.1f'|format(c.delta_pp)}} percentage points{% endif %}</p>
 <div class="scroll"><table><tr><th>Release</th><th>Affected</th><th>Admitted</th><th>Observed share</th></tr>

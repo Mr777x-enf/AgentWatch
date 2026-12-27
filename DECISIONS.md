@@ -309,3 +309,6 @@ Maintain indexed lookup under the shared demo username using a random salt per d
 
 ## ADR-030: Explicit request ownership for Node spans
 Use AsyncLocalStorage and weak span ownership, not one aggregate per span. Pin @opentelemetry/api 1.10.0 and @opentelemetry/sdk-trace 3.2.0 as test-only dependencies to exercise real span lifecycles. No global tracing provider, OTLP receiver or runtime vendor dependency. Test concurrent requests, malformed content boundaries, truncation and nested scopes.
+
+## ADR-031: Named logins and separate incident capability
+Retain HTTP Basic compatibility with the project viewer. Use globally unique names to select one salted verifier without trusting a client project identifier. Give developers a high-entropy triage token rather than expanding the shared admin dependency. Keep existing sandbox billing roles independent. Tradeoffs: no SSO, self-service rotation, login throttling or session management yet.

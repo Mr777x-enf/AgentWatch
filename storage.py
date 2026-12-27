@@ -27,6 +27,7 @@ def check_readiness() -> None:
     """Resolve critical schema dependencies without reading tenant rows."""
     with connect() as db:
         db.execute("SET LOCAL statement_timeout = '2s'")
+        db.execute("SELECT project,username,triage_digest FROM project_members LIMIT 0")
         if not db.execute(
             "SELECT salt FROM viewer_settings WHERE singleton"
         ).fetchone():
