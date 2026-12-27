@@ -56,3 +56,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Evaluations now offers explicitly approved, capped sandbox trials with saved results and refunds on handled provider failures.
 
 - Recover interrupted offline sandbox trials and refund their holds without rerunning work or accepting late results.
+
+- Added opt-in single-case OpenAI evidence checks with explicit export and spending consent, durable replay protection and scoped receipts.

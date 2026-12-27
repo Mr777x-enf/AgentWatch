@@ -327,3 +327,6 @@ Serialize reservations by project, insert the hold and unique run record togethe
 
 ### Interrupted local trials
 Use database time and the existing project lock to serialize timeout refunds with settlement. Five minutes is a conservative timeout for bounded local matching, not evidence that a remote request failed. Discard late results. Never apply this policy to paid external providers.
+
+### Live evidence boundary
+One project allowlist and explicit administrator consent for both data and charges. Reuse pinned httpx with fixed HTTPS origin, no ambient proxy, redirects, tools or retries. Commit the per-case claim before sending and keep ambiguous outcomes blocked, separate from local refunds. Store only verdict and usage, not provider text.

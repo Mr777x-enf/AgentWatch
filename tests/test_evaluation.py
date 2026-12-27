@@ -141,6 +141,82 @@ def test_versioned_evaluations(monkeypatch):
         assert post(target, approval).status_code == 409
         owner = storage.identify(key)
         assert owner
+        import httpx
+
+        from live_provider import MODEL, QUOTE
+
+        live_run = {
+            **run,
+            "id": str(uuid4()),
+            "observations": [
+                {**obs, "ranked": [{"file": "private.py", "excerpt": "example"}]}
+            ],
+        }
+        assert post(path, live_run).status_code == 200
+        endpoint = "/v1/evaluations/" + live_run["id"] + "/live"
+        consent = {
+            "model": MODEL,
+            "case_id": "login",
+            "approve_export": True,
+            "approve_charge": True,
+            "cap_micros": QUOTE,
+        }
+        calls = []
+
+        def fake_send(client, url, **kwargs):
+            json = kwargs["json"]
+            calls.append(url)
+            if len(calls) > 1:
+                raise httpx.ReadTimeout("simulated timeout")
+            assert "private.py" not in str(json) and "Where is login?" not in str(json)
+            return httpx.Response(
+                200,
+                json={
+                    "model": MODEL,
+                    "choices": [
+                        {"finish_reason": "stop", "message": {"content": "uncertain"}}
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 3},
+                },
+            )
+
+        with monkeypatch.context() as patch:
+
+            class FakeClient(httpx.Client):
+                post = fake_send
+
+            patch.setattr("live_provider.httpx.Client", FakeClient)
+            patch.delenv("AGENTWATCH_LIVE_PROJECT", raising=False)
+            assert post(endpoint, consent).status_code == 503
+            patch.setenv("AGENTWATCH_LIVE_PROJECT", str(owner))
+            patch.setenv("OPENAI_API_KEY", "test-only")
+            for change in (
+                {"approve_export": False},
+                {"approve_charge": False},
+                {"cap_micros": QUOTE - 1},
+                {"model": "other"},
+            ):
+                assert post(endpoint, {**consent, **change}).status_code == 403
+            assert post(endpoint, consent, foreign_admin).status_code == 503
+            assert post(endpoint, consent, key).status_code == 401
+            assert not calls
+            saved = post(endpoint, consent).json()
+            assert saved["verdict"] == "uncertain"
+            assert post(endpoint, consent).json() == saved
+            assert len(calls) == 1
+            second = {**live_run, "id": str(uuid4())}
+            assert post(path, second).status_code == 200
+            uncertain = "/v1/evaluations/" + second["id"] + "/live"
+            assert post(uncertain, consent).json()["state"] == "unknown"
+            assert post(uncertain, consent).json()["state"] == "unknown"
+            assert len(calls) == 2
+            assert (
+                http.get(
+                    endpoint + "/login",
+                    headers={"Authorization": "Bearer " + foreign_admin},
+                ).status_code
+                == 404
+            )
         ledger.post(owner, uuid4(), "invoice", ledger.GRANT, "invoice")
         assert post(target, {**approval, "cap_micros": 999}).status_code == 409
         receipt = post(target, approval).json()

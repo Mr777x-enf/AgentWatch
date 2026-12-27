@@ -118,3 +118,6 @@ Before launching, optionally set `$env:AGENTWATCH_JUDGE = "local/normalized-v1"`
 With simulated credits available in Billing, open an answered run in Evaluations and expand Sandbox trial. Review the quote, check approval and enter the project admin key. This runs normalized matching locally once per run, separately from free sampling. It never calls an external provider or charges real money.
 
 The local launcher checks for interrupted sandbox trials on startup and once per minute. After five minutes, unfinished normalized trials are marked failed and their simulated credits returned to the original grant. Refresh Evaluations to see the receipt. Running the API alone does not start maintenance.
+
+### Optional live evidence check (API only)
+Offline operation is unchanged. To opt in, configure AGENTWATCH_LIVE_PROJECT with one project UUID and OPENAI_API_KEY in the server process, then migrate through 015. Never put the provider key in the browser or commit it. Only an explicitly approved [live request](API.md) exports an answer and up to five excerpts to OpenAI. Review the text for secrets first. This uses real provider billing, not sandbox credits. Leave disabled unless authorized.

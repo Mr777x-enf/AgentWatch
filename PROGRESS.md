@@ -124,3 +124,6 @@ Implemented migration 014, project-scoped capped reservations, offline execution
 
 ### Interrupted sandbox recovery
 Implemented startup and minute checks for stale local holds. Ten local evaluation/billing tests passed, including simulated age, foreign project denial, concurrent recovery, late completion, replay and restored balance. Ruff, mypy and registry passed. No wall-clock crash drill or deployment. Standalone ASGI needs separate maintenance. Next: external provider integration with explicit spend and data authorization, not automatic offline refunds for unknown external outcomes.
+
+### Opt-in live evidence API
+Migration 015, provider adapter and project-admin endpoints implemented. Nine evaluation tests passed locally with PostgreSQL and mocked HTTP including consent denial, project isolation, replay and timeout. Ruff, mypy and registry clean. No paid execution, real provider verification or deployment. Next: dashboard evidence preview, explicit dual approval and receipt lookup. Unresolved calls require manual reconciliation; pricing assumptions are not a billing guarantee.

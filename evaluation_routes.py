@@ -8,9 +8,11 @@ from fastapi.security import HTTPBearer
 
 import billing_storage as ledger
 import evaluation_storage as store
+import live_storage
 import trial_storage as trials
 from evaluation import Dataset, Review, Run, compare
 from judging import ProviderUnavailable, Sample, configured_judge
+from live_provider import Consent
 
 
 def admin(auth=Depends(HTTPBearer())):
@@ -69,6 +71,21 @@ def register(app, viewer, templates):
     def human_review(run: UUID, data: Review, project=Depends(admin)):
         store.review(project, run, data)
         return data
+
+    @router.get("/v1/evaluations/{run}/live/{case_id}")
+    def live_receipt(run: UUID, case_id: str, project=Depends(admin)):
+        return live_storage.receipt(project, run, case_id)
+
+    @router.post("/v1/evaluations/{run}/live")
+    def live(run: UUID, data: Consent, project=Depends(admin)):
+        try:
+            return live_storage.execute(project, run, data)
+        except PermissionError:
+            raise HTTPException(
+                403, "approve export, model and charge ceiling"
+            ) from None
+        except ProviderUnavailable:
+            raise HTTPException(503, "live checks disabled") from None
 
     @router.post("/v1/evaluations/{run}/trial")
     def trial(run: UUID, data: trials.Approval, project=Depends(admin)):

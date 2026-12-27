@@ -60,3 +60,5 @@ Evaluation samples: evaluation_routes.py displays the active provider; evaluatio
 Trial path: evaluations.js submits the displayed cap to evaluation_routes.py. trial_storage.py uses migration 014 and billing_storage.post_locked for reservation and settlement around local normalized assessment.
 
 Both local launchers use local.serve maintenance: trial_storage.recover_interrupted checks the authenticated project on startup and each minute; hourly retention remains separate.
+
+Live checks: evaluation_routes.py authenticates administrators, live_storage.py claims migration 015 rows and records receipts, live_provider.py gates consent and validates the fixed OpenAI response.
