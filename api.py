@@ -106,10 +106,17 @@ async def unavailable(request, exc):
     return JSONResponse({"detail": "storage unavailable"}, 503)
 
 
-def viewer(credentials=Depends(HTTPBasic())):
+def viewer(request: Request, credentials=Depends(HTTPBasic())):
+    peer = request.client.host if request.client else "unknown"
+    window = member_storage.reserve_login(peer)
+    if window is None:
+        raise HTTPException(
+            429, "Too many login attempts", headers={"Retry-After": "60"}
+        )
     project = member_storage.authenticate(credentials.username, credentials.password)
     if not project:
         raise HTTPException(401, headers={"WWW-Authenticate": "Basic"})
+    member_storage.refund_login(peer, window)
     return project
 
 

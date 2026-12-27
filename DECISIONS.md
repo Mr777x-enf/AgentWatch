@@ -315,3 +315,6 @@ Retain HTTP Basic compatibility with the project viewer. Use globally unique nam
 
 ## ADR-032: Atomic project activity history
 Write membership and triage events on the mutation connection, not asynchronously. Fail closed on storage failure. Resolve the developer with a shared row lock in the triage transaction to order concurrent revocation. Retain IDs rather than names, owner text or credentials. Shared admin actions cannot identify a person. Revisit retention and independent archival before hosted use.
+
+## ADR-033: Delegated team keys and source login windows
+Use separate team-only capabilities, not a copy of the project key. Recheck the acting membership under a shared lock in each mutation. Store its ID with the audit record. Keep project admin as the recovery authority. Use PostgreSQL atomic reservations before password verification so concurrent workers cannot bypass the same source budget. Accept added connections and shared NAT contention for this local deployment; revisit edge limits and pooling before hosting.

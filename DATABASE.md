@@ -76,3 +76,6 @@ project_members holds a unique username, project-local ID, role, per-member rand
 
 ## Migration 012
 project_audit retains event metadata with project and sequence primary key. Actor and target UUIDs survive member removal. Statement trigger rejects update, delete and truncate. The project foreign key restricts project deletion. No backfill. Stop writers and retain an isolated backup before applying. To roll back restore the matching application and pre-migration backup in isolation; preserve subsequent audit history separately and reconcile changes before cutover.
+
+## Migration 013
+Transactional constraint changes permit team_admin and attributed membership writes. The existing unique triage_digest column now holds either a developer or team key digest; all lookups require the matching role. login_windows stores hashed source addresses, attempts and expiry. Expired entries are pruned on subsequent logins. Before upgrading, back up the full database. Older constraints cannot represent new events: restore a matching isolated pre-upgrade snapshot and reconcile access revocations and history before cutover.

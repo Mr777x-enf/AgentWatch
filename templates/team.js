@@ -11,7 +11,7 @@ window.addEventListener("pagehide",clearSecrets);
 async function act(method, member, audit=false){
   if(busy) return;
   const key = get("key").value;
-  if(!key){get("key").focus(); notice.textContent="Enter the project admin key.";return;}
+  if(!key){get("key").focus(); notice.textContent="Enter a project admin or team key.";return;}
   if(!get("issued").hidden && !confirm("Clear the previously issued credentials and continue?")) return;
   if(method==="DELETE" && !confirm("Revoke login and triage access for "+member.username+"?"))return;
   busy=true;
@@ -36,7 +36,8 @@ async function act(method, member, audit=false){
         title.textContent=labels[event.action];
         when.dateTime=event.recorded;
         when.textContent=new Date(event.recorded).toUTCString();
-        detail.textContent=(event.actor_id?"Developer "+event.actor_id:"Project admin")+" → "+(event.member_role||"incident")+" "+event.target_id+(event.revision?" · revision "+event.revision:"");
+        const actor=event.action==="incident.triaged"?"Developer ":"Team admin ";
+        detail.textContent=(event.actor_id?actor+event.actor_id:"Project admin")+" → "+(event.member_role||"incident")+" "+event.target_id+(event.revision?" · revision "+event.revision:"");
         row.append(title,when,detail);
         get("events").append(row);
       }
@@ -62,7 +63,7 @@ async function act(method, member, audit=false){
     }
     if(method==="POST"){
       const data=await response.json();
-      get("issued").querySelector("code").textContent="Username: "+data.username+"\nPassword: "+data.password+(data.triage_key?"\nTriage key: "+data.triage_key:"");
+      get("issued").querySelector("code").textContent="Username: "+data.username+"\nPassword: "+data.password+(data.triage_key?"\nTriage key: "+data.triage_key:"")+(data.team_key?"\nTeam key: "+data.team_key:"");
       get("issued").hidden=false;
       get("create").reset();
     }

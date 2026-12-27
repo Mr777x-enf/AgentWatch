@@ -34,11 +34,13 @@ def test_viewer_restart_and_rotation(monkeypatch):
         monkeypatch.setattr(
             uvicorn,
             "run",
-            lambda app, host, access_log: launched.append((app, host, access_log)),
+            lambda app, host, access_log, proxy_headers: launched.append(
+                (app, host, access_log, proxy_headers)
+            ),
         )
         monkeypatch.setattr(sys, "argv", ["local_workspace.py", "serve"])
         local_workspace.main()
-        assert launched == [("api:app", "127.0.0.1", False)]
+        assert launched == [("api:app", "127.0.0.1", False, False)]
         storage.provision(other, foreign)
         project = storage.identify(key)
         storage.migrate()

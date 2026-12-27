@@ -29,6 +29,7 @@ def check_readiness() -> None:
         db.execute("SET LOCAL statement_timeout = '2s'")
         db.execute("SELECT project,username,triage_digest FROM project_members LIMIT 0")
         db.execute("SELECT project,actor_id,revision FROM project_audit LIMIT 0")
+        db.execute("SELECT source,expires,attempts FROM login_windows LIMIT 0")
         if not db.execute(
             "SELECT salt FROM viewer_settings WHERE singleton"
         ).fetchone():

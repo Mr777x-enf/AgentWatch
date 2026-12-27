@@ -52,3 +52,5 @@ The single page template takes rows, selected trace t, spans, findings, counts, 
 [Team page](templates/team.html) and [browser actions](templates/team.js) use [member endpoints](member_routes.py) and [credential storage](member_storage.py). [Migration 011](migrations/011.sql), [viewer dependency](api.py), [triage dependency](incident_routes.py) and [role tests](tests/test_members.py) cover named access.
 
 [Audit storage](audit_storage.py) receives transactional writes from [membership](member_storage.py) and [triage](incident_routes.py). [Migration 012](migrations/012.sql) protects history. [Member routes](member_routes.py) serve admin reads for [Team](templates/team.js). [Tests](tests/test_members.py) cover rollback, attribution and isolation.
+
+[Migration 013](migrations/013.sql) extends the role and audit constraints. [Viewer admission](api.py) calls reserve_login and refund_login in [member storage](member_storage.py). [Team routes](member_routes.py) resolve project and actor from a scoped key. [Team tests](tests/test_members.py) cover delegation, denial, stale credentials, window expiry and concurrent admission.

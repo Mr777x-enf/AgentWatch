@@ -1,5 +1,5 @@
 # AgentWatch Implementation Progress
-Last updated: 2026-12-27. Last verified milestone: project audit history.
+Last updated: 2026-12-27. Last verified milestone: named team administrators and login throttling.
  
 Phase | Total tasks | Completed | In progress | Blocked | Status
 ---|---|---|---|---|---
@@ -104,7 +104,14 @@ CI: first hosted run failed on Windows initdb password file access. Runner-only 
 
 Next: add attributed audit events for membership and triage. Still missing distributed throttling, named admin sessions, SSO and production provider integration. Browser Basic auth may cache credentials; revoked credentials fail subsequent requests.
 
-# Next Session Handoff
+## Previous checkpoint (audit history)
 Project audit history verified locally. Apply migration 012 after backup with python local_workspace.py migrate or use a fresh demo with --admin. Admin access via Team → View audit log. Four targeted member/incident tests passed in 76.04s, including rollback, denial, stale edit, attribution after revocation and append-only checks. Chrome verified creation, revoke, two audit events, key clearing and 390px layout. Ruff, mypy, JS syntax and registry passed. Existing Starlette warning persists. Previous 4380ae8 hosted run passed.
 
 Next: authentication throttling and named administrator identities. Shared admin events currently identify only a credential class. No backfill, external archive or provider calls.
+
+# Next Session Handoff
+Back up and run python local_workspace.py migrate for 013 or use python local.py --admin on a fresh demo. Team admin keys manage viewers/developers and read audit history; named writes carry the member UUID. Login budget covers HTTP Basic password checks only. See ADR-033.
+
+Previous audit CI 52143924264 succeeded. Local targeted rerun: 16 passed in 105.69s, existing Starlette warning. An initial parallel run missed dashboard rows; cause unconfirmed, status assertion added. Chrome verified Team admin creation, clearing, listing, revocation and audit on mobile. 20/24 concurrent reservations admitted. Ruff, mypy, JS syntax and registry passed. No deployment or charges.
+
+Next: provider configuration and offline transport contracts; require explicit authorization for any paid execution. Remaining auth gaps include SSO, shared project owner authority, distributed-source abuse and shared NAT throttling.

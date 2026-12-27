@@ -30,6 +30,7 @@ def test_dashboard(system):
     assert http.get("/dashboard").status_code == 401
     assert http.get("/dashboard", auth=("demo", key)).status_code == 401
     page = http.get("/dashboard", auth=("demo", read))
+    assert page.status_code == 200
     assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
     assert page.text.count("data-trace=") == 6
     assert "Index mismatch" in page.text

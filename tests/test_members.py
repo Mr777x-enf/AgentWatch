@@ -1,4 +1,5 @@
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
@@ -6,9 +7,72 @@ from fastapi.testclient import TestClient
 
 import audit_storage
 import demo
+import member_storage
 import storage
 from api import app
 from local import cluster
+
+
+def test_delegated_admin_and_login_budget(monkeypatch):
+    with cluster(), TestClient(app) as http:
+        owner, viewer, key, other, foreign, foreign_owner = [
+            secrets.token_hex(24) for _ in range(6)
+        ]
+        storage.provision(key, viewer, owner)
+        storage.provision(other, foreign, foreign_owner)
+
+        def auth(token):
+            return {"Authorization": "Bearer " + token}
+
+        def create(token, name, role):
+            return http.post(
+                "/v1/members",
+                headers=auth(token),
+                json={"username": name, "role": role},
+            )
+
+        manager = create(owner, "manager", "team_admin").json()
+        token = manager["team_key"]
+        assert token and manager["triage_key"] is None
+        storage.migrate()
+        assert (
+            http.get("/team", auth=("manager", manager["password"])).status_code == 200
+        )
+        assert create(token, "elevated", "team_admin").status_code == 403
+        assert (
+            http.delete("/v1/members/" + manager["id"], headers=auth(token)).status_code
+            == 404
+        )
+        assert http.get("/v1/billing", headers=auth(token)).status_code == 401
+        assert http.get("/v1/members", headers=auth(foreign_owner)).json() == []
+        child = create(token, "member", "developer").json()
+        assert (
+            http.delete("/v1/members/" + child["id"], headers=auth(token)).status_code
+            == 204
+        )
+        events = http.get("/v1/audit", headers=auth(token)).json()
+        assert [e["actor_id"] for e in events] == [manager["id"], manager["id"], None]
+        assert (
+            http.delete("/v1/members/" + manager["id"], headers=auth(owner)).status_code
+            == 204
+        )
+        assert http.get("/v1/audit", headers=auth(token)).status_code == 401
+        assert (
+            http.get("/team", auth=("manager", manager["password"])).status_code == 401
+        )
+        monkeypatch.setattr(member_storage, "authenticate", lambda *args: None)
+        for _ in range(19):
+            assert http.get("/team", auth=("someone", "wrong")).status_code == 401
+        denied = http.get("/team", auth=("another", "wrong"))
+        assert denied.status_code == 429 and denied.headers["retry-after"] == "60"
+        with storage.connect() as db:
+            db.execute("UPDATE login_windows SET expires=now()-interval '1 second'")
+        assert http.get("/team", auth=("someone", "wrong")).status_code == 401
+        with ThreadPoolExecutor(4) as pool:
+            reservations = list(
+                pool.map(member_storage.reserve_login, ["other-source"] * 24)
+            )
+        assert sum(v is not None for v in reservations) == 20
 
 
 def test_named_access(monkeypatch):

@@ -107,7 +107,7 @@ def serve(key: str) -> None:
     runner.start()
     worker.start()
     try:
-        uvicorn.run("api:app", host="127.0.0.1", access_log=False)
+        uvicorn.run("api:app", host="127.0.0.1", access_log=False, proxy_headers=False)
     finally:
         stop.set()
         worker.join(5)

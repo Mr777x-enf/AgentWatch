@@ -17,17 +17,18 @@ code{display:block;white-space:pre-wrap;margin:14px 0}
 <main class="workspace"><div class="crumb"><b>Workspace / Team</b><span>Project access</span></div>
 <div class="content"><h1>Team access</h1>
 <p>Viewers can read this project's dashboards. Developers also receive a separate key to update incident status and ownership. Neither role can approve fixes or manage billing.</p>
-<section class="panel"><h2>Project administrator</h2>
+<p>Team admins manage viewers and developers and can read the audit log. Only the project admin can create or revoke team admins.</p>
+<section class="panel"><h2>Team administration</h2>
 <p>Each action uses the project associated with the admin key. Re-enter it after each action.</p>
-<form id="list"><label>Admin key<input type="password" id="key" required autocomplete="off"></label><button>Load members</button><button type="button" id="load-audit">View audit log</button></form>
+<form id="list"><label>Project admin or team key<input type="password" id="key" required autocomplete="off"></label><button>Load members</button><button type="button" id="load-audit">View audit log</button></form>
 <output id="notice" role="status"></output></section>
 <section class="panel"><h2>Create login</h2>
 <form id="create"><label>Username<input required pattern="[a-z][a-z0-9_.\-]{2,47}" placeholder="alex" maxlength="48" id="username" autocomplete="off"></label>
-<label>Role<select id="role"><option value="viewer">Viewer</option><option value="developer">Developer</option></select></label><button>Create member</button></form>
+<label>Role<select id="role"><option value="viewer">Viewer</option><option value="developer">Developer</option><option value="team_admin">Team admin</option></select></label><button>Create member</button></form>
 <p>Use 3–48 lowercase letters, digits, dots, underscores or hyphens. Start with a letter. Usernames are unique across this server.</p>
 <div hidden id="issued">Shown once. Save these credentials securely before continuing.<code></code><button id="hide">Clear credentials</button></div></section>
 <section class="panel"><h2>Named members</h2><div id="members">Load members to review or revoke access.</div></section>
 <section class="panel" id="audit" hidden><h2 tabindex="-1">Project audit log</h2>
-<p>Latest 100 successful membership and triage changes. Developer IDs remain available after access is revoked. Admin actions use the shared project key.</p>
+<p>Latest 100 successful membership and triage changes. Member IDs remain available after revocation. Project admin denotes the shared project key.</p>
 <div id="events"></div></section>
 </div></main><script src="/team.js" defer></script></body></html>

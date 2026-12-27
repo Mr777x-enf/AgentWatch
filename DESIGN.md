@@ -144,3 +144,5 @@ Migration 010 makes compatible viewer lookup independent of process lifetime. Re
 Named viewers and developers inherit project read access. Only developers receive a dedicated incident-write credential. The project admin bearer remains the authority for membership, not the browser's current viewer identity. No client-supplied project selector is used.
 
 Project activity is separate from incident history. Successful membership and triage writes append minimal metadata to the same transaction. Team retrieves events with the admin key, not the browser viewer session.
+
+Named team administrators authenticate for reads with Basic and use a distinct team key for membership actions. Password checking uses fixed 60-second windows per direct client address. The refund compares both source and expiration to avoid subtracting from a newer window.

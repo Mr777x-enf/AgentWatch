@@ -50,3 +50,5 @@ Install Node development dependencies before pytest. Run npm test in packages/sd
 Run pytest -q tests/test_members.py tests/test_incidents.py tests/test_viewer.py. For manual Team checks, create a developer, clear one-time credentials, list members, revoke and confirm the old login and triage key are rejected. Check Windows CI uses its own user SID on the test cluster, not broad ACL grants.
 
 Audit checks: run pytest -q tests/test_members.py tests/test_incidents.py. Verify an unavailable event writer rolls back create, revoke and triage; stale edits add no event. On Team create and revoke a developer, then reload the audit log with the admin key.
+
+Run pytest -q tests/test_members.py tests/test_viewer.py tests/test_slice.py. Concurrent admission should accept 20 out of 24 attempts. Check the Team admin creation screen displays a team key once, not a developer credential. Confirm audit attribution persists after revocation.

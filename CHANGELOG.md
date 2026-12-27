@@ -47,3 +47,6 @@ Added Team, named Basic logins, developer triage-only keys, admin-controlled iss
 
 ## Project audit log
 Added migration 012, administrator-only audit history in Team and transaction-bound event recording for named membership and incident triage.
+
+## Named team administrators and login throttling
+Added migration 013, scoped team keys, attributed membership events, a shared Basic authentication budget and direct-peer handling on the loopback server.
