@@ -1,0 +1,10 @@
+configuration:
+  mode: hybrid
+sampling:
+  ordinary_rate: 0.25
+  capture_failures: true
+  tools: [vector_search]
+  important_tags: [critical, payment, authentication]
+privacy:
+  metadata_only: true
+  capture_prompts: false

@@ -1,0 +1,15 @@
+{
+  "name": "Login checks",
+  "cases": [
+    {
+      "id": "login",
+      "question": "Where is login implemented?",
+      "repository": "sample",
+      "commit_sha": "v2",
+      "expected_file": "src/login.py",
+      "expected_symbol": "login",
+      "reference_answer": "src/login.py",
+      "tags": ["authentication"]
+    }
+  ]
+}

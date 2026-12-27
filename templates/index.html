@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace explorer · AgentWatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#192e38;font:15px/1.55 system-ui}
+header{background:#102832;color:white;padding:18px 4%;font-size:18px}header small{float:right;color:#9ce2d8}
+main{max-width:1440px;margin:auto;padding:2% 4%}h1{font-size:27px}h2{font-size:17px;margin:0 0 16px}h3,small{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:230px 1.35fr 1fr;gap:16px}section,nav{background:white;border:1px solid #d7e0e5;border-radius:7px;padding:20px;min-width:0}
+a{color:#00675f}nav a{display:block;padding:12px;border-bottom:1px solid #e6edef;text-decoration:none}nav a:hover,[aria-current]{background:#def4ef}
+code{overflow-wrap:anywhere;color:#465f70}article{padding:12px;border-left:3px solid #168878;margin:12px 0;background:#f6fafb}
+strong{color:#945017}p{margin:6px 0 18px}.button{display:inline-block;padding:9px 14px;background:#00675f;color:white;border-radius:5px;text-decoration:none}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #dae3e8}section{overflow:auto}
+@media(max-width:900px){.grid{grid-template-columns:1fr}nav{max-height:230px}header small{float:none;display:block}}
+summary{cursor:pointer;font-weight:600;color:#00675f}form{display:grid;gap:14px;background:#f5f7f9;padding:16px;margin:12px 0}input,textarea,button{font:inherit;padding:9px;border:1px solid #a9bcc5;border-radius:4px;max-width:100%}input,textarea{width:100%;margin-top:5px}textarea{font-family:monospace}button{background:#00675f;color:white;cursor:pointer}button[type=button]{color:#00675f;background:white}output{display:block;overflow-wrap:anywhere}form>*{min-width:0}.actions{display:flex;flex-wrap:wrap;gap:8px}details table{font-size:14px}details{overflow-x:auto}details[open] summary{margin-bottom:15px}
+.trace-title{display:flex;align-items:center;justify-content:space-between;font-size:19px}
+.trace-title span{font-size:13px;background:#eef3f8;color:#344e67;padding:4px 10px;border-radius:12px}
+.track{height:6px;background:#e4ebf2;border-radius:6px;margin:12px 0}
+.track div{height:100%;background:#078979;border-radius:inherit}
+.grid{grid-template-columns:218px minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.grid nav{max-height:76vh;overflow:auto;padding:14px}
+.grid nav a[hidden]{display:none}
+.grid nav a{border-radius:6px;margin-top:4px}
+.grid article{border-radius:5px}
+#report{margin-top:18px}
+#trace-search{margin:0 0 8px}
+@media(max-width:1160px){.grid{grid-template-columns:210px minmax(0,1fr)}.grid nav{grid-row:span 2}}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.grid nav{max-height:240px;grid-row:auto}}
+</style>
+<style>{% include "workspace.css" %}</style>
+<body>{% set workspace_path="/" %}{% include "workspace.html" %}
+<main class="workspace"><div class="crumb"><b>Workspace &nbsp; / &nbsp; Trace explorer</b><span>Local workspace</span></div><div class="content"><h1>Trace explorer</h1>
+<section style="margin-bottom:16px">
+<h2>Monitoring · current UTC month</h2>
+<b>{{stats.requests}} requests</b> · {{stats.failures}} application failures · {{stats.traces}} admitted traces · {{stats.rejected}} quota refusals
+{% if stats.rejected %}<strong>Partial trace coverage · {{stats.reserved_refusals}} refusals preserved space for new failure groups</strong>{% endif %}
+<p>Measured from delivered SDK counters, including unsampled traffic. Missing batches are not counted.</p>
+<details id="sampling"><summary>Latency, limits and sampling settings · revision {{stats.version}}</summary>
+<table><tr><th>Allowance</th><th>Used</th><th>Limit</th><th>Threshold</th></tr>
+{% for name,limit in [('traces','trace_limit'),('spans','span_limit'),('bytes','byte_limit')] %}
+<tr><td>{{name}}</td><td>{{stats[name]}}</td><td>{{stats[limit]}}</td><td>{% for n in stats.thresholds|reverse if stats[name]*100>=stats[limit]*n %}{% if loop.first %}<strong>{{n}}%</strong>{% endif %}{% else %}Below {{stats.thresholds[0]}}%{% endfor %}</td></tr>
+{% endfor %}</table>
+{% if stats.coverage %}
+<h3>Failure group coverage · this month</h3>
+<table><tr><th>Operation and rule</th><th>Admitted</th><th>Refused attempts</th></tr>
+{% for g in stats.coverage %}<tr><td>{{g.fingerprint}}{% if not g.admitted %} <strong>No example admitted</strong>{% endif %}</td><td>{{g.admitted}}</td><td>{{g.refused}}</td></tr>{% endfor %}</table>
+<p>Up to 10% of each allowance is reserved for new failure groups. A trace may match several groups.</p>
+{% endif %}
+<h3>Request duration · non-overlapping buckets</h3>
+{% for n in stats.buckets %}{% if n %}<div>{{ (bounds[loop.index0-1]/1000) if loop.index0 else 0 }} – {{ bounds[loop.index0]/1000 if not loop.last else '∞' }} ms · {{n}}</div>{% endif %}{% endfor %}
+<p>Retention: {{stats.retention_days}} days. Estimated remaining traffic: {{stats.forecast}} requests. Ordinary rate ceiling: {{(stats.rate_cap*100)|round(2)}}%.</p>
+<h3>Sampling history · latest 20</h3>
+{% for r in history %}<p>v{{r.version}} · {{r.created}} <code>{{r.sampling|tojson}}</code> · warnings {{r.thresholds|join(", ")}}%</p>{% else %}No overrides. SDK defaults apply.{% endfor %}
+<form id="settings" data-version="{{stats.version}}"><label>Sampling overrides (JSON)<br><textarea rows="4" style="width:100%" id="policy">{{stats.sampling|tojson}}</textarea></label>
+<label>Usage warnings (%) · increasing, comma-separated<input id="thresholds" value="{{stats.thresholds|join(', ')}}"></label>
+<div><button type="button" id="preview">Preview impact</button></div>
+<output id="estimate" aria-live="polite"></output>
+<label>Admin key <input type="password" id="admin" autocomplete="off"></label>
+<div class="actions"><button type="submit">Save revision</button></div> <output id="message"></output></form>
+<small>To roll back, save a previous configuration as a new revision. Ingest and viewer credentials cannot write settings.</small>
+</details></section>
+<script src="/settings.js" defer></script><div class="grid">
+<nav aria-label="Recent traces"><h2>Recent traces · {{rows|length}}</h2>
+{% if rows %}<input id="trace-search" type="search" aria-label="Find a trace" placeholder="Operation or ID">
+<p id="trace-empty" role="status" hidden>No matching traces.</p>{% endif %}
+{% for r in rows %}<a data-search="{{r.operation}} {{r.id}}" href="/?trace={{r.id}}#timeline" {% if t and r.id==t.id %}aria-current="page"{% endif %}><b>{{r.operation}}</b> · {{r.duration_us}} µs<br><code>{{(r.id|string)[:8]}}</code> {{'Failed' if r.failed else 'Finished'}}</a>{% else %}No traces received.{% endfor %}</nav>
+{% if t %}<section id="timeline"><h2>Execution timeline</h2>
+<div class="trace-title"><b>{{t.operation}}</b><span>{{"Failed" if t.failed else "Finished"}}</span></div>
+<p>{{t.duration_us}} µs total · {{spans|length}} spans</p><code>{{t.id}}</code><br>{{t.environment}} · {{t.release}}<p>Sampled by: {{t.reasons|join(", ") or "legacy client"}}</p>
+{% if fixture %}<h3>Simulated conversation</h3>{{question}}<p><b>{{answer}}</b></p>{% endif %}
+{% if t.truncated %}<strong>Partial timeline: span limit reached</strong>{% endif %}
+{% set longest=spans|map(attribute="elapsed_us")|max|default(0) %}
+{% if spans %}<small>Duration relative to longest span</small>{% endif %}
+{% for s in spans %}<article><b>{{loop.index}} · {{s.name}}</b> / {{s.elapsed_us}} µs<div class="track"><div style="width:{{100*s.elapsed_us/(longest or 1)}}%"></div></div>
+{% for k,v in s.items() if k not in ['name','elapsed_us'] %}<div><code>{{k}} = {{v}}</code></div>{% endfor %}</article>{% else %}No spans recorded.{% endfor %}
+{% if spans|selectattr('no_progress','defined')|list|length >= 3 %}Simulated impact: {{spans|map(attribute='latency_ms',default=0)|sum}} ms · {{spans|map(attribute='cost_micros',default=0)|sum}} µUSD{% endif %}
+</section><section><h2>Incident evidence</h2>
+{% for rule,detail in findings.items() %}{% set key=fingerprint(t.operation,rule,t.environment) %}{% if key in counts %}<a href="/incidents?key={{key|urlencode}}"><strong>{{rule}}</strong></a> · {{counts[key]}} observed{% else %}<strong>{{rule}}</strong>{% endif %}<p>{{detail}}</p>{% else %}No rule matched. Answer quality not assessed.{% endfor %}
+{% if fixture %}<h3>Assessment</h3><p>The JWT claim has no retrieved support. The version mismatch is confirmed in this fixture; the cause of login failure is unknown.</p>
+<a class="button" href="/?trace={{t.id}}&amp;compare=true#report">Test simulated re-index</a><p>Local only · No repository changes</p>{% endif %}</section>{% endif %}</div>
+{% if report %}<section id="report"><h2>Regression report · Synthetic retrieval</h2>Only change: add login.py to sample at v2.
+<table><tr><th>Control</th><th>Baseline</th><th>Candidate</th></tr>{% for label,b,c in report %}<tr><td>{{label}}</td><td>{{'Pass' if b else 'Fail'}}</td><td>{{'Pass' if c else 'Fail'}}</td></tr>{% endfor %}</table>
+<p>{{'All five candidate checks passed' if report|length==5 and report|selectattr('2')|list|length==5 else 'Verification blocked'}}. Generation not tested. No fix applied.</p><a href="/?trace={{t.id}}">Return without changes</a></section>{% endif %}</div></main></body></html>

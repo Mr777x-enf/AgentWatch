@@ -1,0 +1,12 @@
+[
+  {
+    "case_id": "login",
+    "repository": "sample",
+    "commit_sha": "v2",
+    "ranked": [
+      {"file": "src/logout.py"},
+      {"file": "src/login.py", "symbol": "login", "excerpt": "Login handler: src/login.py"}
+    ],
+    "answer": "src/login.py"
+  }
+]

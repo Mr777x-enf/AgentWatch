@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.*_cache/
+.env
+.local/
+*.log
+node_modules/
+dist/
+.vscode/
+.env.*
+!.env.example
+/requirements-source.md
+*.pem
+*.key
+*.dump

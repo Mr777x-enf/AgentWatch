@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sandbox billing · AgentWatch</title>
+<style>body{margin:auto;max-width:960px;padding:5%;font:16px/1.55 system-ui;color:#162f39;background:#f4f8fa}a{color:#00685c}.balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}article{background:white;padding:20px;border:1px solid #dae5ea;border-radius:10px}strong{display:block;font-size:23px}li{overflow-wrap:anywhere}</style>
+<style>{% include "workspace.css" %}</style>
+<body>{% set workspace_path="/billing" %}{% include "workspace.html" %}<main class="workspace"><div class="crumb"><b>Workspace &nbsp; / &nbsp; Billing</b><span>Local workspace</span></div><div class="content"><h1>Sandbox billing</h1>
+<p>Current plan: <b>{{ account.plan }}</b> · No real payments. A simulated Pro invoice includes $20 platform access and $10 in credits per UTC calendar month.</p>
+<div class="balances">{% for key,label in [('available','Available'),('expiring','Expires this month'),('held','Reserved'),('spent','Lifetime usage')] %}
+<article>{{ label }}<strong>${{ "%.6f"|format(account[key+'_micros']/1000000) }}</strong></article>{% endfor %}</div>
+<div class="panel"><h2>Invoice history</h2><ul>{% for row in account.invoices %}<li>{{ row.recorded.date() }} · $30 · {{ row.id }}</li>{% else %}<li>No sandbox invoices yet.</li>{% endfor %}</ul>
+</div><div class="panel"><h2>Billing team</h2><ul>{% for row in account.members %}<li>{{ row.role }} · {{ row.id }}</li>{% else %}<li>No delegated billing keys.</li>{% endfor %}</ul>
+</div><p>Use the authenticated billing API to manage access and simulate usage. Monitoring never draws on these credits.</p></div></main></body></html>

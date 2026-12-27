@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · AgentWatch</title>
+<script src="/dashboard.js" defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:#17283c;font:14px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:#006e66;text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #287ada;outline-offset:3px}
+main{margin-left:212px}
+header{background:#fff;border-bottom:1px solid #dfe5ec;display:flex;align-items:center;justify-content:space-between;padding:17px 4%}
+.wrap{max-width:1500px;margin:auto;padding:26px 4%}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1px}h2{font-size:16px;letter-spacing:-.25px}
+p,small,.muted{color:#596d81;font-size:13px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.action,select,input{font:inherit;color:#294056;background:white;border:1px solid #cfd9e2;padding:8px 12px;border-radius:7px;min-width:0}
+.action{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.cards,.charts{display:grid;gap:16px;margin:20px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+section,article{background:white;border:1px solid #dfe5eb;border-radius:12px;padding:20px;min-width:0;box-shadow:0 2px 3px #10223404}
+article b{display:block;font-size:clamp(21px,2vw,32px);letter-spacing:-.7px;margin:5px 0;overflow-wrap:anywhere}
+article .line{color:#40576b;font-weight:600}
+article svg{color:#087c72}
+.charts{grid-template-columns:1fr 1.25fr}
+.mix{display:flex;align-items:center;justify-content:space-around;gap:18px;margin-top:24px;flex-wrap:wrap}
+.ring{width:144px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#edf1f6}
+.ring div{background:white;border-radius:50%;width:106px;height:106px;display:grid;align-content:center;text-align:center}
+.ring b{font-size:26px}
+.legend{flex:1;min-width:128px;max-width:250px;display:grid;gap:6px}
+.legend button{border:0;background:white;cursor:pointer;color:inherit;font:inherit;padding:5px;display:flex;align-items:center;gap:9px;text-transform:capitalize;border-radius:5px}
+.legend button:hover,.legend button[aria-pressed=true]{background:#eef5fa}
+.legend b{margin-left:auto}
+i{height:10px;width:10px;border-radius:3px}
+.group{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:9px 0;border-bottom:1px solid #edf1f5;color:#233b51}
+.group:last-child{border:0}.group span{overflow-wrap:anywhere}.group small{margin-left:8px}
+.badge{background:#e4f6f1;color:#006758;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600}
+.warn{color:#944108;background:#fff1df}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters input{width:210px;max-width:100%}
+.scroll{overflow:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
+th{background:#f5f8fa;font-size:12px;color:#51657a;font-weight:600}
+td,th{padding:12px;border-bottom:1px solid #e7ecf2}
+td a{font-weight:600}tbody tr:hover{background:#f7fafc}
+code{color:#53687c}#empty{padding:24px;text-align:center}
+details{margin:18px 0}summary{cursor:pointer;color:#006e66;font-weight:600}
+meter{width:100%;accent-color:#078979}
+@media(max-width:1100px){.cards{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr 1fr}.mix{gap:8px}.ring{width:124px}.ring div{width:90px;height:90px}}
+@media(max-width:900px){.charts{grid-template-columns:1fr}}
+@media(max-width:550px){.cards,.charts{gap:10px;margin:14px 0}article,section{padding:14px}.wrap{padding-top:16px}article svg{display:none}.filters input{width:100%}.filters{width:100%}.filters select{flex:1}header{font-size:12px}h1{font-size:25px}.action{padding:6px 9px}.group small{display:block;margin:0}}
+@media(max-width:500px){nav svg{display:none}nav a{font-size:12px}}
+</style>
+<style>{% include "workspace.css" %}</style></head>
+<body>
+{% from "workspace.html" import icon, pulse, traces, alert, chart with context %}
+{% set workspace_path="/dashboard" %}{% include "workspace.html" %}
+<main class="workspace">
+<header><b>Workspace &nbsp; / &nbsp; Overview</b><span class="muted">Current month · UTC</span></header>
+<div class="wrap">
+<div class="line"><div><h1>Project overview</h1><p>Request activity and trace coverage</p></div><a class="action" href="/dashboard">{{icon("M20 10a8 8 0 1 0-2 7M20 4v6h-6")}}Refresh</a></div>
+<div class="cards">
+{% for label,value,note,symbol in [
+("Requests","{:,}".format(stats.requests),"Delivered SDK counters",pulse),
+("Failure rate","%.2f%%"|format(100*stats.failures/stats.requests) if stats.requests else "—",stats.failures|string+" application failures",alert),
+("Traces","{:,}".format(stats.traces),"Admitted this month",traces),
+("Quota refusals","{:,}".format(stats.rejected),stats.reserved_refusals|string+" for reserved capacity",chart)] %}
+<article><div class="line">{{label}}{{icon(symbol)}}</div><b>{{value}}</b><p>{{note}}</p></article>
+{% endfor %}
+</div>
+<div class="charts">
+<section><h2>Trace mix</h2><p>Latest {{rows|length}} retained traces · Select an operation to filter</p>
+{% set ns=namespace(offset=0,stops=[]) %}
+{% set colors={"login":"#098779","search":"#4574d8","agent":"#9562cf","request":"#d78819"} %}
+{% for op,color in colors.items() if rows %}
+{% set end=ns.offset+100*(rows|selectattr("operation","equalto",op)|list|length)/rows|length %}
+{% set ns.stops=ns.stops+[color+" "+ns.offset|string+"% "+end|string+"%"] %}
+{% set ns.offset=end %}
+{% endfor %}
+<div class="mix"><div class="ring" {% if rows %}style="background:conic-gradient({{ns.stops|join(',')}})"{% endif %}><div><b>{{rows|length}}</b><small>Traces</small></div></div>
+<div class="legend">{% for op,color in colors.items() %}<button data-op="{{op}}" aria-pressed="false"><i style="background:{{color}}"></i>{{op}}<b>{{rows|selectattr("operation","equalto",op)|list|length}}</b></button>{% endfor %}</div></div>
+</section>
+<section><div class="line"><h2>Failure groups</h2><a href="/incidents">All incidents →</a></div><p>Top five by monthly admissions</p>
+{% for group in (stats.coverage|sort(attribute="admitted",reverse=true))[:5] %}
+{% set parts=group.fingerprint.split(':v1:',1) %}
+<a class="group" href="/incidents?key={{group.fingerprint|urlencode}}"><span>{{parts[-1]}}<small>{{parts[0]}}</small></span><b class="badge warn">{{group.admitted}}</b></a>
+{% else %}<p id="empty">No failure groups recorded.</p>{% endfor %}
+</section></div>
+<section id="recent">
+<div class="line"><div><h2>Recent traces</h2><p id="total" aria-live="polite">{{rows|length}} traces</p></div>
+<div class="filters"><input type="search" id="query" aria-label="Search recent traces" placeholder="Search recent traces"><select id="result" aria-label="Trace status"><option value="">All statuses</option><option>Finished</option><option>Failed</option></select><button class="action" id="reset">Reset</button></div></div>
+<div class="scroll"><table><thead><tr><th>Operation</th><th>Trace ID</th><th>Status</th><th>Environment</th><th>Release</th><th>Duration</th><th>Received · UTC</th></tr></thead>
+<tbody>{% for row in rows %}{% set result="Failed" if row.failed else "Finished" %}
+<tr data-trace="{{row.id}}" data-status="{{result}}" data-operation="{{row.operation}}"><td><a href="/?trace={{row.id}}">{{row.operation}} ↗</a></td><td><code>{{(row.id|string)[:8]}}</code></td><td><span class="badge {{'warn' if row.failed}}">{{result}}</span></td><td>{{row.environment}}</td><td>{{row.release}}</td><td>{{"{:,}".format(row.duration_us)}} µs</td><td>{{row.received.astimezone(utc).strftime("%d %b %H:%M:%S")}}</td></tr>
+{% endfor %}</tbody></table></div>
+<p id="no-match" {% if rows %}hidden{% endif %}>{{"No matching traces. Reset the filters to see all traces." if rows else "No traces received."}}</p>
+</section>
+<section style="margin-top:18px"><h2>Latency distribution</h2><p>Delivered requests · Upper bounds inclusive · Missing batches are not counted</p>
+{% for n in stats.buckets %}<div class="line"><span>{% if loop.first %}≤ 1 ms{% elif loop.last %}> 30 s{% else %}{{"%g < t ≤ %g ms"|format(bounds[loop.index0-1]/1000,bounds[loop.index0]/1000)}}{% endif %}</span><b>{{n}}</b></div><meter aria-label="Bucket {{loop.index}}" min="0" max="{{stats.requests or 1}}" value="{{n}}"></meter>{% endfor %}
+</section></div></main></body></html>

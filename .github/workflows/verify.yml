@@ -1,0 +1,37 @@
+name: Verify offline AgentWatch
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Locate PostgreSQL binaries
+        shell: pwsh
+        run: |
+          $bin = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Where-Object { $_.Name -in '18','17' } | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $bin) { throw 'PostgreSQL 17 or 18 required' }
+          Join-Path $bin.FullName 'bin' >> $env:GITHUB_PATH
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+      - run: npm ci --ignore-scripts
+        working-directory: packages/sdk-typescript
+      - run: npm test
+        working-directory: packages/sdk-typescript
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m ruff format --check .
+      - run: python -m ruff check .
+      - run: python -m mypy --check-untyped-defs .
+      - run: python registry.py --check
+      - run: python -m pytest -q --tb=short
+      - run: python drill.py
+      - run: python check_sdk.py

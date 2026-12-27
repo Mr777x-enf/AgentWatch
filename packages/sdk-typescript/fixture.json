@@ -1,0 +1,24 @@
+{
+  "operation": "search",
+  "environment": "test",
+  "release": "v2",
+  "duration_us": 500,
+  "failed": false,
+  "spans": [
+    {
+      "name": "vector_search",
+      "elapsed_us": 100,
+      "result_count": 0,
+      "prompt": "private",
+      "requested": "v2",
+      "indexed": "v1"
+    }
+  ],
+  "denied": [
+    { "operation": "private" },
+    { "duration_us": -1 },
+    { "failed": 1 },
+    { "prompt": "private" },
+    { "spans": [{ "name": "tool", "elapsed_us": 0, "arguments": "private" }] }
+  ]
+}

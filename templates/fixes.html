@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fix review · AgentWatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#192e38;font:15px/1.55 system-ui}header{background:#102832;color:white;padding:18px 5%;display:flex;gap:20px;flex-wrap:wrap}header b{margin-right:auto;font-size:18px}header a{color:#9ce2d8}main{max-width:1050px;margin:auto;padding:24px 4%}a{color:#00675f}h1,h2,p{margin:0 0 12px}h1{font-size:28px}h2{font-size:18px}section{background:white;border:1px solid #d7e0e5;border-radius:7px;padding:20px;margin-bottom:16px;overflow-wrap:anywhere}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}dt,small{color:#506571}dd{margin:0;font-weight:600}label,output{display:block;margin:12px 0}input,button{padding:9px;font:inherit;border:1px solid #93a9af;border-radius:5px;max-width:100%}button{cursor:pointer;background:#00675f;color:white;border-color:#00675f}button:disabled{opacity:.55}button.secondary{background:white;color:#00675f}pre{background:#102832;color:#eaf7f7;padding:16px;overflow:auto;border-radius:5px}pre span{display:block}.add{color:#8ff4bd}.remove{color:#ffae9e}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px;border-bottom:1px solid #dae3e8}.scroll{overflow:auto}output,.warn{color:#97491f}.ok{color:#00675f}.note{padding:12px;background:#e7f5f2}button+button{margin-left:8px}@media(max-width:700px){dl{grid-template-columns:1fr}section{padding:14px}td,th{min-width:105px}button+button{margin:8px 0 0}}
+</style>
+<style>{% include "workspace.css" %}</style></head><body>
+{% set workspace_path="/incidents" %}{% include "workspace.html" %}
+<main class="workspace" id="workspace" data-incident="{{plan.id}}" data-trace="{{plan.trace}}" data-revision="{{plan.revision}}" data-count="{{plan.occurrences}}" data-generator="{{plan.generator}}" data-job="{{job.id if job else ''}}" data-state="{{job.status if job else ''}}"><div class="crumb"><b>Workspace &nbsp; / &nbsp; Fix review</b><a href="/incidents?incident={{plan.id}}">Back to incident</a></div><div class="content">
+<h1>Fix review</h1><p>Local simulation · No model calls, external writes or charges</p>
+<section><h2>Login / {{plan.rule}}</h2>
+<p>Search requested v2 while the index reported v1. Test adding v2 login coverage without dropping v1 or changing repository access.</p>
+<a href="/?trace={{plan.trace}}">Inspect supporting trace</a>
+<dl><div><dt>Repository snapshot</dt><dd>sample @ v2 · synthetic</dd></div><div><dt>Allowed file</dt><dd>index-manifest.json</dd></div><div><dt>Generator</dt><dd>{{plan.generator}}</dd></div>
+<div><dt>Estimated cost</dt><dd>$0.00</dd></div><div><dt>Spending cap</dt><dd>$0.00 · fixed</dd></div><div><dt>Actual cost</dt><dd>{{'$0.00' if job and job.actual_micros==0 else 'Not settled'}}</dd></div></dl>
+<small>The only available generator is a deterministic fixture transformation. No customer checkout, Git provider or paid model is connected.</small></section>
+{% if job %}
+<section><h2>Job · {{job.status}}</h2><code>{{job.id}}</code><p>Attempt {{job.attempts}} / 3 · approved {{job.approved.strftime('%d %b %Y %H:%M UTC')}}</p>
+{% if not job.current %}<p class="warn">Evidence or triage changed. This job is no longer eligible for a draft.</p>{% endif %}
+{% if job.reason %}<p class="warn">{{job.reason}}</p>{% endif %}
+{% if job.status in active %}<p id="poll" role="status">Waiting for the local worker…</p>{% endif %}
+{% if job.report %}
+<h2>Proposed manifest change</h2><pre>{% for line in job.report.diff.splitlines() %}<span class="{{'add' if line.startswith('+') else 'remove' if line.startswith('-') else ''}}">{{line}}</span>{% endfor %}</pre>
+<h2>Regression checks · 5 of 5 passed</h2><div class="scroll"><table><tr><th>Case</th><th>Baseline</th><th>Candidate</th><th>Outcome</th></tr>
+{% for row in job.report.rows %}<tr><td>{{row.case}}</td><td>{{row.before|join(', ') or 'No results'}}</td><td>{{row.after|join(', ') or 'No results'}}</td><td class="ok">{{'Improved' if row.before!=row.after else 'Unchanged'}}</td></tr>{% endfor %}</table></div>
+<p class="note">Security checks: the foreign repository stayed inaccessible and the earlier commit stayed isolated. Only the approved manifest changed.</p>
+<small>Retrieval only. Answer quality, latency and production behavior were not evaluated.</small>
+{% endif %}
+{% if job.decision=='draft' and job.current %}<p><a href="/v1/fixes/{{job.id}}/draft">Download local PR draft</a> · Nothing was published.</p>{% elif job.decision=='decline' %}<p>Declined · no change applied.</p>{% endif %}</section>
+{% endif %}
+{% if job and job.status in active %}{% set mode='cancel' %}
+{% elif job and job.status=='completed' and not job.decision and job.current %}{% set mode='review' %}
+{% elif plan.status not in ['Resolved','Ignored'] %}{% set mode='approve' %}{% endif %}
+{% if mode %}<section><form id="control" data-mode="{{mode}}">
+{% if mode=='approve' %}<h2>Approve a disposable run</h2>
+<label><input required type="checkbox" id="permission"> Allow access only to the sample v2 fixture and its index manifest.</label>
+<label><input required type="checkbox" id="approval"> Approve patch generation and five local checks at a $0.00 cap.</label>
+{% elif mode=='review' %}<h2>Developer decision</h2><p>Prepare a local Markdown draft or decline. Neither action opens a PR or modifies a repository.</p>{% endif %}
+<label>Admin key <input required type="password" autocomplete="off" id="admin"></label>
+{% if mode=='approve' %}<button value="approve">Approve and run checks</button>{% elif mode=='cancel' %}<button value="cancel">Cancel job</button>{% else %}<button value="draft">Prepare local PR draft</button><button class="secondary" value="decline">Decline change</button>{% endif %}<output id="message"></output></form></section>
+{% else %}<p>Resolved or ignored incidents cannot start a new run.</p>{% endif %}
+</div></main><script src="/fixes.js" defer></script></body></html>

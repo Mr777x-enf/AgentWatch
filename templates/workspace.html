@@ -1,0 +1,17 @@
+{% macro icon(path) %}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{path}}"/></svg>{% endmacro %}
+{% set pulse="M2 12h5l3-8 4 16 3-8h5" %}
+{% set traces="M3 5h18M3 12h12M3 19h7" %}
+{% set alert="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2" %}
+{% set chart="M4 20v-7m7 7V4m7 16V9" %}
+<div class="rail">
+<b class="brand">{{icon(pulse)}}AgentWatch</b>
+<div class="links" role="navigation" aria-label="Workspace">
+<a href="/dashboard" {% if workspace_path=="/dashboard" %}aria-current="page"{% endif %}>{{icon("M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z")}}Overview</a>
+<a href="/" {% if workspace_path=="/" %}aria-current="page"{% endif %}>{{icon(traces)}}Trace explorer</a>
+<a href="/incidents" {% if workspace_path=="/incidents" %}aria-current="page"{% endif %}>{{icon(alert)}}Incidents</a>
+<a href="/evaluations" {% if workspace_path=="/evaluations" %}aria-current="page"{% endif %}>{{icon(chart)}}Evaluations</a>
+<a href="/billing" {% if workspace_path=="/billing" %}aria-current="page"{% endif %}>{{icon("M2 5h20v14H2zM2 10h20M6 15h4")}}Billing</a>
+<a href="/#sampling">{{icon("M3 6h6m4 0h8M3 18h11m4 0h3M9 3v6m9 6v6")}}Sampling</a>
+</div>
+<footer>AgentWatch · Local</footer>
+</div>

@@ -1,0 +1,141 @@
+"""Evaluation console and API, with separate viewer and administrator scopes."""
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.security import HTTPBearer
+
+import evaluation_storage as store
+from evaluation import Dataset, Review, Run, compare
+from judging import Sample
+
+
+def admin(auth=Depends(HTTPBearer())):
+    project = store.admin_project(auth.credentials)
+    if not project:
+        raise HTTPException(401)
+    return project
+
+
+async def missing(request, exc):
+    return JSONResponse({"detail": "not found"}, 404)
+
+
+async def conflict(request, exc):
+    return JSONResponse({"detail": "conflicting revision, name or request id"}, 409)
+
+
+def register(app, viewer, templates):
+    router = APIRouter(tags=["Evaluations"])
+    app.add_exception_handler(store.Missing, missing)
+    app.add_exception_handler(store.Conflict, conflict)
+
+    @router.get("/v1/datasets")
+    def datasets(project=Depends(viewer)):
+        return store.catalog(project)
+
+    @router.post("/v1/datasets", status_code=201)
+    def create(data: Dataset, project=Depends(admin)):
+        return store.publish(project, data)
+
+    @router.post("/v1/datasets/{dataset}/versions", status_code=201)
+    def revise(dataset: UUID, expected: int, data: Dataset, project=Depends(admin)):
+        return store.publish(project, data, dataset, expected)
+
+    @router.get("/v1/datasets/{dataset}/versions/{version}")
+    def export(dataset: UUID, version: int, project=Depends(viewer)):
+        return JSONResponse(
+            store.version_data(project, dataset, version),
+            headers={"Content-Disposition": 'attachment; filename="dataset.json"'},
+        )
+
+    @router.post("/v1/datasets/{dataset}/versions/{version}/runs")
+    def execute(dataset: UUID, version: int, run: Run, project=Depends(admin)):
+        try:
+            return store.execute(project, dataset, version, run)
+        except ValueError:
+            raise HTTPException(
+                422, "check case IDs, repositories and commits"
+            ) from None
+
+    @router.get("/v1/evaluations/{run}")
+    def result(run: UUID, project=Depends(viewer)):
+        return store.details(project, run)
+
+    @router.post("/v1/evaluations/{run}/reviews")
+    def human_review(run: UUID, data: Review, project=Depends(admin)):
+        store.review(project, run, data)
+        return data
+
+    @router.post("/v1/evaluations/{run}/samples")
+    def sample(run: UUID, data: Sample, project=Depends(admin)):
+        try:
+            return store.sample_run(project, run, data)
+        except store.Exhausted:
+            raise HTTPException(429, "evaluation pool exhausted") from None
+
+    @router.get("/evaluations.js", include_in_schema=False)
+    def script():
+        return FileResponse("templates/evaluations.js", media_type="text/javascript")
+
+    @router.get("/evaluations", response_class=HTMLResponse)
+    def dashboard(
+        request: Request,
+        dataset: UUID | None = None,
+        version: int | None = None,
+        run: UUID | None = None,
+        baseline: UUID | None = None,
+        project=Depends(viewer),
+    ):
+        catalog = store.catalog(project)
+        selected = (
+            next((d for d in catalog if d["id"] == dataset), None)
+            if dataset
+            else next(iter(catalog), None)
+        )
+        if not selected and (dataset or version is not None or run or baseline):
+            raise store.Missing
+        data = None
+        runs = []
+        active = prior = delta = None
+        observed = {}
+        if selected:
+            dataset = selected["id"]
+            if version is None:
+                version = selected["version"]
+            data = store.version_data(project, dataset, version)
+            runs = store.history(project, dataset, version)
+            if run or runs:
+                active = store.details(project, run or runs[0]["id"])
+                if (active["dataset"], active["version"]) != (dataset, version):
+                    raise store.Missing
+                observed = {o["case_id"]: o for o in active["observations"]}
+            if baseline:
+                prior = store.details(project, baseline)
+                if not active or (prior["dataset"], prior["version"]) != (
+                    dataset,
+                    version,
+                ):
+                    raise store.Missing
+                if prior["evaluator"] != active["evaluator"]:
+                    raise store.Conflict
+                delta = compare(prior["report"], active["report"])
+        return templates.TemplateResponse(
+            request=request,
+            name="evaluations.html",
+            context={
+                "catalog": catalog,
+                "pools": store.budgets(project),
+                "selected": selected,
+                "version": version,
+                "data": data,
+                "runs": runs,
+                "active": active,
+                "prior": prior,
+                "delta": delta,
+                "observed": observed,
+            },
+        )
+
+    app.include_router(router)

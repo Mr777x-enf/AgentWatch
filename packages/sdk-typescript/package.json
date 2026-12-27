@@ -1,0 +1,18 @@
+{
+  "name": "@agentwatch/local-sdk",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0-dev",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test contract.test.mjs otel.test.mjs"
+  },
+  "devDependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}

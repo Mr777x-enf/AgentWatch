@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident center · AgentWatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#192e38;font:15px/1.5 system-ui}header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#102832;color:white;padding:18px 4%}header b{margin-right:auto;font-size:18px}header a{color:#9ce2d8}main{max-width:1460px;margin:auto;padding:24px 4%}a,summary{color:#00675f}h1,h2,h3,p{margin:0 0 12px}h1{font-size:28px}h2{font-size:20px}h3{font-size:16px;margin-top:16px}small,dt{color:#506571}section,aside{background:white;border:1px solid #d7e0e5;border-radius:7px;padding:20px;min-width:0;overflow-wrap:anywhere}section{margin-bottom:16px}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}aside{padding:0;overflow:hidden}aside a{display:block;padding:16px;text-decoration:none;border-bottom:1px solid #e4e9ec;color:inherit}a[aria-current]{background:#def4ef;box-shadow:inset 4px 0 #00766d}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}th,td{padding:9px;border-bottom:1px solid #dae3e8;vertical-align:top}th{color:#49616c;background:#f5f7f9}summary{font-weight:600;cursor:pointer}label{display:block;margin:12px 0}input,textarea,select,button{font:inherit;border:1px solid #a9bcc5;border-radius:5px;padding:8px;max-width:100%}textarea{width:100%;font:13px/1.5 monospace}button{cursor:pointer;background:#00675f;color:white;border-color:#00675f}button:focus-visible,a:focus-visible{outline:3px solid #dc922d}output,.warn{color:#914910}output{display:block;margin-top:8px}code{font-size:13px}.notice{background:#eef7f5;padding:12px;margin:12px 0}.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.severity{font-size:12px;font-weight:600;background:#f0f2f5;padding:3px 7px;border-radius:4px}.High,.Critical{color:#913313;background:#ffebe0}.Medium{color:#87540c;background:#fff2cd}
+@media(max-width:800px){.layout{display:block}aside{margin-bottom:16px;max-height:270px;overflow:auto}dl{grid-template-columns:1fr 1fr}section{padding:14px}header a{font-size:13px}td{min-width:75px}}
+</style>
+<style>{% include "workspace.css" %}</style></head>
+<body>{% set workspace_path="/incidents" %}{% include "workspace.html" %}
+<main class="workspace"><div class="crumb"><b>Workspace &nbsp; / &nbsp; Incidents</b><span>Local workspace</span></div><div class="content"><h1>Incident center</h1>
+<p>{{rows|length}} groups · Counts cover admitted traces only. Sampling and quotas can bias these shares.</p>
+{% macro time(t) %}{{t.strftime('%d %b %Y · %H:%M UTC') if t else 'Unknown'}}{% endmacro %}
+{% macro rate(a,n) %}{{'%.1f%%'|format(a*100/n) if n else '—'}}{% endmacro %}
+{% if item %}<div class="layout"><aside aria-label="Incident groups">
+{% for row in rows %}<a href="?incident={{row.id}}#detail" {% if row.id==item.id %}aria-current="page"{% endif %}>
+<div class="line"><b>{{row.rule}}</b><span class="severity {{row.severity}}">{{row.severity}}</span></div>
+{{row.operation}} · {{row.environment}}<br><small>{{row.affected}} / {{row.admitted}} · {{rate(row.affected,row.admitted)}} · {{row.status}}<br>{{row.owner or 'Unassigned'}} · {{row.releases|join(', ')}}</small></a>{% endfor %}</aside>
+<div id="detail"><section><div class="line"><h2>{{item.operation}} / {{item.rule}}</h2><span class="severity {{item.severity}}">{{item.severity}}</span></div>
+<code>{{item.fingerprint}}</code>
+<dl><div><dt>Observed share</dt><dd>{{rate(item.affected,item.admitted)}} · {{item.affected}} / {{item.admitted}}</dd></div><div><dt>Status</dt><dd>{{item.status}}</dd></div><div><dt>Owner</dt><dd>{{item.owner or 'Unassigned'}}</dd></div>
+<div><dt>First seen</dt><dd>{{time(item.first_seen)}}</dd></div><div><dt>Last seen</dt><dd>{{time(item.last_seen)}}</dd></div><div><dt>Lifetime observations</dt><dd>{{item.occurrences}}</dd></div></dl>
+<small>Denominator: admitted {{item.operation}} traces in {{item.environment}} since release tracking began. Not an application failure rate.</small>
+<details><summary>Update status or owner</summary><form id="triage" data-id="{{item.id}}" data-revision="{{item.revision}}">
+<label>Status <select id="status">{% for status in statuses %}<option {% if status==item.status %}selected{% endif %}>{{status}}</option>{% endfor %}</select></label>
+<label>Owner handle <input id="owner" maxlength="48" value="{{item.owner or ''}}" placeholder="Unassigned"></label>
+<label>Admin key <input type="password" id="credential" required autocomplete="off"></label><button>Save triage</button><output id="message"></output></form></details></section>
+<section><h2>Release comparison</h2>
+{% set c=item.comparison %}<p class="notice"><b>{{c.signal}}</b>{% if c.candidate %} · {{c.baseline}} → {{c.candidate}} · {{'%+.1f'|format(c.delta_pp)}} percentage points{% endif %}</p>
+<div class="scroll"><table><tr><th>Release</th><th>Affected</th><th>Admitted</th><th>Observed share</th></tr>
+{% for r in item.release_stats %}<tr><td>{{r.release}}</td><td>{{r.affected}}</td><td>{{r.admitted}}</td><td>{{rate(r.affected,r.admitted)}}</td></tr>{% endfor %}</table></div>
+<small>Signal requires 5+ observations per numbered release, 2+ affected in the candidate and a rise of at least 10 percentage points. Check sampling before attributing causality.</small></section>
+<section><h2>Investigation · deterministic rules</h2>
+{% set a=item.analysis %}{% if a %}
+<h3>Observed on the representative trace</h3>
+{% for fact in a.facts %}<p>{{fact}}</p>{% endfor %}
+{% if a.retry_micros is not none %}<p>Estimated additional stalled-call cost: {{a.retry_micros}} µUSD, excluding the first call.</p>{% else %}<small>Additional cost unavailable.</small>{% endif %}
+<h3>Verified issue</h3><p>{{a.verified|join(' ') or 'No underlying cause verified.'}}</p>
+<h3>Hypothesis · not confirmed</h3><p>{{a.hypothesis}}</p>
+<h3>Missing evidence</h3><p>{{a.missing}}</p>
+<h3>Recommended investigation</h3><p>{{a.test}}</p>
+<h3>Suggested change</h3><p>{{a.fix}}</p>
+<p>Expected impact: {{a.impact}} Effort estimate: {{a.effort}}.</p><p class="warn">Risk: {{a.risk}}</p>
+<details><summary>Copy investigation instructions</summary><textarea id="instructions" readonly rows="6">{{item.operation}} · {{item.rule}} ({{item.environment}})
+Observed: {{a.facts|join(' ')}} {{a.verified|join(' ')}}
+Check: {{a.test}}
+Consider: {{a.fix}}
+Risk: {{a.risk}}</textarea><button id="copy" type="button">Copy instructions</button><output id="copied"></output></details>
+{% else %}<p>Supporting traces are unavailable or expired. No current diagnosis.</p>{% endif %}
+<h3>Supporting traces</h3>{% for e in item.examples %}<p><a href="/?trace={{e.id}}">{{'Representative' if loop.first else 'Example'}} · {{e.release}} · {{(e.id|string)[:8]}}</a> · {{time(e.received)}}{% if e.truncated %} · Partial{% endif %}</p>{% endfor %}
+<a href="/evaluations">Open regression evaluations</a> · {% if item.fixture_available %}<a href="/fixes?incident={{item.id}}">Review offline fix</a>{% else %}No approved fixture is linked.{% endif %}</section>
+<section><h2>Investigation history</h2>{% for h in item.history %}<p><b>{{h.event}}</b> · {{h.status}} · {{h.owner or 'Unassigned'}}{% if h.release %} · {{h.release}}{% endif %}<br><small>{{time(h.created)}}</small></p>{% else %}No recorded investigations.{% endfor %}</section></div></div>
+{% else %}<section>No incidents recorded for this project.</section>{% endif %}</div></main><script src="/incidents.js" defer></script></body></html>
