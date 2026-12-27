@@ -33,7 +33,17 @@ async function liveCheck(form, action) {
   const output = form.querySelector("output");
   const options = {headers: {Authorization: "Bearer " + key.value, "X-Preview-Project": project}};
   let path = "/v1/evaluations/" + run + "/live";
-  if (paid) {
+  if (action === "resolve") {
+    const amount = form.querySelector(".amount");
+    if (!amount.value || !form.querySelector(".verified").checked) {
+      output.textContent = "Enter and confirm the provider-verified amount.";
+      return;
+    }
+    path += "/" + encodeURIComponent(caseId) + "/reconcile";
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify({verified:true, amount_micros:amount.valueAsNumber});
+  } else if (paid) {
     if (!form.querySelector(".export")?.checked || !form.querySelector(".charge")?.checked) return;
     options.method = "POST";
     options.headers["Content-Type"] = "application/json";
@@ -45,15 +55,26 @@ async function liveCheck(form, action) {
   key.value = "";
   form.dataset.busy = "yes";
   form.querySelectorAll("button,input").forEach(control => control.disabled = true);
-  output.textContent = paid ? "Submitting one check…" : "Looking up receipt…";
+  output.textContent = paid ? "Submitting one check…" : action === "resolve" ? "Recording cost…" : "Looking up receipt…";
   try {
     const response = await fetch(path, options);
     if (!response.ok) {
+      if (response.status === 429) {
+        output.textContent = "Monthly live budget exceeded. Refresh to see current totals.";
+        return;
+      }
+      if (response.status === 409) {
+        output.textContent = "Receipt is too recent or already settled. Look it up again.";
+        return;
+      }
       output.textContent = ({401:"Check the project admin key.",403:"Approval rejected.",404:"No matching record for this project.",503:"Live checks are disabled."})[response.status] || "Check the receipt before proceeding.";
       return;
     }
     const result = await response.json();
-    output.textContent = result.state === "completed"
+    form.querySelector(".reconcile").hidden = result.state !== "unknown";
+    output.textContent = result.state === "reconciled"
+      ? "Verified cost: " + result.verified_micros + " micro-USD. No new request sent."
+      : result.state === "completed"
       ? result.verdict + " · " + result.input_tokens + " input tokens · " + result.output_tokens + " output tokens"
       : "Outcome unknown. Check provider usage before taking further action.";
     const send = form.querySelector('[value="send"]');

@@ -130,3 +130,6 @@ Migration 015, provider adapter and project-admin endpoints implemented. Nine ev
 
 ### Live dashboard
 Implemented case preview, consent, project mismatch denial and receipt UI. Nine evaluation tests passed. Local Chrome smoke verified escaped preview, checkbox gating, key clearing and receipt lookup against mocked provider execution. Ruff, mypy and JS syntax passed. No real charge or deployment. Next: project-wide live budget and unresolved receipt reconciliation.
+
+### Monthly budget and reconciliation
+Migration 016 and project-serialized admission implemented. Nine evaluation tests passed including concurrent last-slot requests, denial, stale reconciliation and replay. Chrome smoke passed with simulated timeout, receipt lookup and verified zero cost. Ruff, mypy, JS and registry checks passed. No live calls or deployment. Next: searchable unresolved receipt queue and audit history. Provider amounts remain manually verified.

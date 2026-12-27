@@ -1,11 +1,78 @@
 """Commit a durable, non-retryable claim before exporting evidence."""
 
+import os
+from typing import Any
 from uuid import UUID
 
-from evaluation_storage import Missing
+from pydantic import Field
+
+from evaluation import StrictModel
+from evaluation_storage import Conflict, Missing
 from judging import ProviderUnavailable
-from live_provider import MODEL, Consent, authorize, check, evidence
+from live_provider import MODEL, QUOTE, Consent, authorize, check, evidence
 from storage import connect
+
+
+class BudgetExceeded(Exception):
+    pass
+
+
+class Reconciliation(StrictModel):
+    verified: bool = Field(strict=True)
+    amount_micros: int = Field(strict=True, ge=0, le=10**12)
+
+
+def budget(db: Any, project: UUID) -> dict:
+    raw = os.getenv("AGENTWATCH_LIVE_MONTHLY_MICROS", "")
+    limit = (
+        int(raw)
+        if raw.isascii()
+        and raw.isdecimal()
+        and len(raw) <= 12
+        and os.getenv("AGENTWATCH_LIVE_PROJECT") == str(project)
+        else 0
+    )
+    row = db.execute(
+        """SELECT coalesce(sum(coalesce(verified_micros,
+          (input_tokens::bigint*3+output_tokens::bigint*18+3)/4, %s)),0) AS used,
+          count(*) FILTER(WHERE verified_micros IS NULL AND verdict IS NULL) AS pending
+        FROM live_checks WHERE project=%s AND created >= date_trunc('month',now(),'UTC')""",
+        (QUOTE, project),
+    ).fetchone()
+    return {"limit": limit, "used": int(row["used"]), "pending": row["pending"]}
+
+
+def overview(project: UUID) -> dict:
+    with connect() as db:
+        return budget(db, project)
+
+
+def reconcile(project: UUID, run: UUID, case_id: str, data: Reconciliation) -> dict:
+    if not data.verified:
+        raise PermissionError
+    params = (project, run, case_id)
+    with connect() as db:
+        db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
+        row = db.execute(
+            """SELECT verdict,verified_micros,created <= now()-interval '10 minutes' AS stale
+            FROM live_checks WHERE project=%s AND run=%s AND case_id=%s FOR UPDATE""",
+            params,
+        ).fetchone()
+        if not row:
+            raise Missing
+        if (
+            row["verdict"]
+            or not row["stale"]
+            or row["verified_micros"] not in (None, data.amount_micros)
+        ):
+            raise Conflict
+        if row["verified_micros"] is None:
+            db.execute(
+                """UPDATE live_checks SET verified_micros=%s,verified_at=now()
+                WHERE project=%s AND run=%s AND case_id=%s""",
+                (data.amount_micros, *params),
+            )
+    return receipt(project, run, case_id)
 
 
 def execute(project: UUID, run: UUID, consent: Consent) -> dict:
@@ -20,6 +87,7 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
         payload = evidence(row["item"]) if row else None
         if not payload:
             raise Missing
+        db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
         claimed = db.execute(
             """INSERT INTO live_checks(project,run,case_id,model,cap_micros)
         VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING model""",
@@ -27,6 +95,9 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
         ).fetchone()
         if not claimed:
             return receipt(project, run, consent.case_id)
+        totals = budget(db, project)
+        if totals["used"] > totals["limit"]:
+            raise BudgetExceeded
     try:
         verdict, inputs, outputs = check(key, payload)
     except ProviderUnavailable:
@@ -34,7 +105,7 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
     with connect() as db:
         db.execute(
             """UPDATE live_checks SET verdict=%s,input_tokens=%s,output_tokens=%s
-        WHERE project=%s AND run=%s AND case_id=%s""",
+        WHERE project=%s AND run=%s AND case_id=%s AND verified_micros IS NULL""",
             (verdict, inputs, outputs, *params),
         )
     return receipt(project, run, consent.case_id)
@@ -43,10 +114,17 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
 def receipt(project: UUID, run: UUID, case_id: str) -> dict:
     with connect() as db:
         row = db.execute(
-            """SELECT model,verdict,input_tokens,output_tokens,cap_micros FROM live_checks
+            """SELECT model,verdict,input_tokens,output_tokens,cap_micros,verified_micros,verified_at,created FROM live_checks
         WHERE project=%s AND run=%s AND case_id=%s""",
             (project, run, case_id),
         ).fetchone()
         if not row:
             raise Missing
-        return {"state": "completed" if row["verdict"] else "unknown", **row}
+        state = (
+            "reconciled"
+            if row["verified_micros"] is not None
+            else "completed"
+            if row["verdict"]
+            else "unknown"
+        )
+        return {"state": state, **row}

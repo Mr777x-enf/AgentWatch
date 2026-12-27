@@ -333,3 +333,6 @@ One project allowlist and explicit administrator consent for both data and charg
 
 ### Live dashboard
 Share a single evidence projection between preview and provider. Receipt lookup is the default submit action; payment requires a separate button and two affirmative choices. Never render provider credentials. Bind dashboard requests to the viewed project as well as the bearer identity.
+
+### Monthly live admission
+Count committed claims and the candidate together under the project row lock. Unknown costs stay reserved; no timeout refunds. Only explicit admin verification can settle an unknown outcome after ten minutes. Keep reconciled amounts even above the estimate and reject late overwrites. Provider billing remains authoritative.

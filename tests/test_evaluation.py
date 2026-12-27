@@ -193,6 +193,9 @@ def test_versioned_evaluations(monkeypatch):
             assert post(endpoint, consent).status_code == 503
             patch.setenv("AGENTWATCH_LIVE_PROJECT", str(owner))
             patch.setenv("OPENAI_API_KEY", "test-only")
+            patch.delenv("AGENTWATCH_LIVE_MONTHLY_MICROS", raising=False)
+            assert "Not enough monthly budget" in http.get(preview, auth=auth).text
+            patch.setenv("AGENTWATCH_LIVE_MONTHLY_MICROS", str(QUOTE))
             enabled = http.get(preview, auth=auth).text
             assert "Send paid check" in enabled and "test-only" not in enabled
             assert "USD 0.302304" in enabled
@@ -217,6 +220,10 @@ def test_versioned_evaluations(monkeypatch):
             assert post(endpoint, consent, foreign_admin).status_code == 503
             assert post(endpoint, consent, key).status_code == 401
             assert not calls
+            patch.setenv("AGENTWATCH_LIVE_MONTHLY_MICROS", "0")
+            assert post(endpoint, consent).status_code == 429
+            assert not calls
+            patch.setenv("AGENTWATCH_LIVE_MONTHLY_MICROS", str(QUOTE + 89))
             saved = post(endpoint, consent).json()
             assert saved["verdict"] == "uncertain"
             assert post(endpoint, consent).json() == saved
@@ -227,6 +234,33 @@ def test_versioned_evaluations(monkeypatch):
             assert post(uncertain, consent).json()["state"] == "unknown"
             assert post(uncertain, consent).json()["state"] == "unknown"
             assert len(calls) == 2
+            reconcile = uncertain + "/login/reconcile"
+            verified = {"verified": True, "amount_micros": 0}
+            assert post(reconcile, verified, foreign_admin).status_code == 404
+            assert post(reconcile, {**verified, "verified": False}).status_code == 403
+            assert post(reconcile, verified).status_code == 409
+            with storage.connect() as db:
+                db.execute(
+                    "UPDATE live_checks SET created=now()-interval '11 minutes' WHERE project=%s AND run=%s",
+                    (owner, second["id"]),
+                )
+            resolved = post(reconcile, verified).json()
+            assert resolved["state"] == "reconciled"
+            assert post(reconcile, verified).json() == resolved
+            assert post(reconcile, {**verified, "amount_micros": 1}).status_code == 409
+            assert post(uncertain, consent).json() == resolved
+            from concurrent.futures import ThreadPoolExecutor
+
+            targets = []
+            for _ in range(2):
+                candidate = {**live_run, "id": str(uuid4())}
+                assert post(path, candidate).status_code == 200
+                targets.append("/v1/evaluations/" + candidate["id"] + "/live")
+            with ThreadPoolExecutor(2) as workers:
+                assert sorted(
+                    workers.map(lambda url: post(url, consent).status_code, targets)
+                ) == [200, 429]
+            assert len(calls) == 3
             assert (
                 http.get(
                     endpoint + "/login",
@@ -257,8 +291,6 @@ def test_versioned_evaluations(monkeypatch):
             http.get(page.replace("version=1", "version=2"), auth=auth).status_code
             == 404
         )
-
-        from concurrent.futures import ThreadPoolExecutor
 
         from evaluation_storage import budgets
 

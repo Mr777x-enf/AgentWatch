@@ -83,3 +83,5 @@ Transactional constraint changes permit team_admin and attributed membership wri
 014 adds provider_trials. Apply via the transactional migration runner before starting the new API. For rollback stop writers and restore the entire pre-014 snapshot with prior code; dropping trials alone would orphan ledger reservations. Inspect running trials after interruptions; do not repeat execution automatically.
 
 015 adds live_checks. Apply transactionally before enabling the live endpoint. Disable live execution before rollback. Preserve every live claim separately and reconcile against provider usage before re-enabling after restore: an old snapshot can lose duplicate protection.
+
+016 adds nullable verified cost and timestamp plus the project/time index. Apply transactionally. Disable live traffic and preserve claims and attestations before restoring a pre-016 snapshot. Reconcile any lost claims against provider records before restarting.

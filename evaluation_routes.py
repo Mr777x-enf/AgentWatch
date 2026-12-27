@@ -79,12 +79,29 @@ def register(app, viewer, templates):
             raise store.Missing
         return live_storage.receipt(project, run, case_id)
 
+    @router.post("/v1/evaluations/{run}/live/{case_id}/reconcile")
+    def reconcile(
+        request: Request,
+        run: UUID,
+        case_id: str,
+        data: live_storage.Reconciliation,
+        project=Depends(admin),
+    ):
+        if request.headers.get("X-Preview-Project", str(project)) != str(project):
+            raise store.Missing
+        try:
+            return live_storage.reconcile(project, run, case_id, data)
+        except PermissionError:
+            raise HTTPException(403, "provider verification required") from None
+
     @router.post("/v1/evaluations/{run}/live")
     def live(request: Request, run: UUID, data: Consent, project=Depends(admin)):
         if request.headers.get("X-Preview-Project", str(project)) != str(project):
             raise store.Missing
         try:
             return live_storage.execute(project, run, data)
+        except live_storage.BudgetExceeded:
+            raise HTTPException(429, "monthly live budget exceeded") from None
         except PermissionError:
             raise HTTPException(
                 403, "approve export, model and charge ceiling"
@@ -183,6 +200,7 @@ def register(app, viewer, templates):
                 "live_project": str(project),
                 "live_enabled": live_provider.enabled(project),
                 "live_model": live_provider.MODEL,
+                "live_budget": live_storage.overview(project) if active else None,
                 "live_quote": live_provider.QUOTE,
                 "evidence": live_provider.evidence,
             },

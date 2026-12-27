@@ -70,13 +70,22 @@
 <p>Case <b>{{c.id}}</b> · {{live_model}}</p>
 <label>Project admin key <input type="password" autocomplete="off" required></label>
 <button type="submit" value="receipt">Look up receipt</button>
+<fieldset hidden class="reconcile">
+<legend>Resolve an unknown charge</legend>
+<p>Wait at least 10 minutes. Verify the final amount with the provider first. This permanently records the cost and does not issue a refund or repeat the request.</p>
+<label>Verified amount in micro-USD (1 USD = 1,000,000) <input type="number" min="0" max="1000000000000" step="1" class="amount"></label>
+<label><input type="checkbox" class="verified"> I verified the final provider charge for this case.</label>
+<button type="submit" value="resolve">Record verified cost</button>
+</fieldset>
 {% if live_enabled %}
+<p>UTC month · {{live_budget.used}} / {{live_budget.limit}} micro-USD estimated or reserved · {{live_budget.pending}} unresolved. Refresh for current totals.</p>
 <p>Only the answer and excerpts below will be sent. Review them for sensitive information.</p>
 <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{payload|tojson(indent=2)}}</pre>
 <label><input type="checkbox" class="export"> I approve sending this evidence to OpenAI.</label>
 <label><input type="checkbox" class="charge"> I approve real provider charges for this case up to USD {{'%.6f'|format(live_quote/1000000)}} at standard rates.</label>
 <p>Not sandbox credits. This estimate is not a provider-enforced spending limit. Check your account rates first.</p>
-<button type="submit" value="send" disabled>Send paid check</button>
+{% if live_budget.used + live_quote <= live_budget.limit %}<button type="submit" value="send" disabled>Send paid check</button>
+{% else %}<p>Not enough monthly budget for another check.</p>{% endif %}
 {% else %}<p>Live checks are disabled for this project. Existing receipts remain available.</p>{% endif %}
 <output aria-live="polite"></output></form></details>
 {% endif %}
