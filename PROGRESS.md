@@ -115,3 +115,6 @@ Back up and run python local_workspace.py migrate for 013 or use python local.py
 Previous audit CI 52143924264 succeeded. Local targeted rerun: 16 passed in 105.69s, existing Starlette warning. An initial parallel run missed dashboard rows; cause unconfirmed, status assertion added. Chrome verified Team admin creation, clearing, listing, revocation and audit on mobile. 20/24 concurrent reservations admitted. Ruff, mypy, JS syntax and registry passed. No deployment or charges.
 
 Next: provider configuration and offline transport contracts; require explicit authorization for any paid execution. Remaining auth gaps include SSO, shared project owner authority, distributed-source abuse and shared NAT throttling.
+
+### Offline evaluation providers
+Implemented version selection, normalized evidence transport and dashboard status. Nine evaluation tests passed locally including PostgreSQL isolation, retry, quota and denial cases. After narrowing exception handling, eight unit cases passed again; Ruff and mypy clean. Not deployed. No semantic scoring or live calls. Next: provider execution approval and cost controls outside the database transaction; SSO and hosted operations remain open.

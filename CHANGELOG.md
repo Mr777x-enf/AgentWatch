@@ -50,3 +50,5 @@ Added migration 012, administrator-only audit history in Team and transaction-bo
 
 ## Named team administrators and login throttling
 Added migration 013, scoped team keys, attributed membership events, a shared Basic authentication budget and direct-peer handling on the loopback server.
+
+- Added optional normalized offline evidence matching and provider status in Evaluations. Existing samples retain their original judge.

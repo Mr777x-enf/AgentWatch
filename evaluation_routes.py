@@ -8,7 +8,7 @@ from fastapi.security import HTTPBearer
 
 import evaluation_storage as store
 from evaluation import Dataset, Review, Run, compare
-from judging import Sample
+from judging import ProviderUnavailable, Sample, configured_judge
 
 
 def admin(auth=Depends(HTTPBearer())):
@@ -72,6 +72,8 @@ def register(app, viewer, templates):
     def sample(run: UUID, data: Sample, project=Depends(admin)):
         try:
             return store.sample_run(project, run, data)
+        except ProviderUnavailable:
+            raise HTTPException(503, "offline judge unavailable") from None
         except store.Exhausted:
             raise HTTPException(429, "evaluation pool exhausted") from None
 
@@ -121,11 +123,16 @@ def register(app, viewer, templates):
                 if prior["evaluator"] != active["evaluator"]:
                     raise store.Conflict
                 delta = compare(prior["report"], active["report"])
+        try:
+            judge_version = configured_judge().version
+        except ProviderUnavailable:
+            judge_version = None
         return templates.TemplateResponse(
             request=request,
             name="evaluations.html",
             context={
                 "catalog": catalog,
+                "judge_version": judge_version,
                 "pools": store.budgets(project),
                 "selected": selected,
                 "version": version,

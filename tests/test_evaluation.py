@@ -81,7 +81,8 @@ def test_mixed_denominator():
     assert report["exact_match"] is None
 
 
-def test_versioned_evaluations():
+def test_versioned_evaluations(monkeypatch):
+    monkeypatch.delenv("AGENTWATCH_JUDGE", raising=False)
     with cluster(), TestClient(app) as http:
         storage.migrate()
         key, read, admin, other, foreign, foreign_admin = [
@@ -169,6 +170,16 @@ def test_versioned_evaluations():
             other_run = {**run, "id": str(uuid4())}
             assert post(path, other_run).status_code == 200
             paths.append("/v1/evaluations/" + other_run["id"] + "/samples")
+        monkeypatch.setenv("AGENTWATCH_JUDGE", "invalid-private-setting")
+        assert post(detail + "/samples", request).json() == first.json()
+        failure = post(paths[0], request)
+        assert (
+            failure.status_code == 503 and "invalid-private-setting" not in failure.text
+        )
+        assert budgets(project)["random"]["used"] == 1
+        assert "offline judge unavailable" in http.get(page, auth=auth).text
+        monkeypatch.setenv("AGENTWATCH_JUDGE", "local/normalized-v1")
+        assert "local/normalized-v1" in http.get(page, auth=auth).text
         with ThreadPoolExecutor(4) as pool:
             codes = list(
                 pool.map(lambda target: post(target, request).status_code, paths)
@@ -207,3 +218,32 @@ def test_judge_abstention():
         [obs.model_dump()],
         Sample(population="suspicious", count=1),
     )
+
+
+def test_normalized_transport():
+    from evaluation import Observation
+    from judging import NormalizedJudge, ProviderUnavailable
+
+    case = Case.model_validate(CASE)
+    obs = Observation.model_validate(
+        {
+            **SCOPE,
+            "case_id": "login",
+            "answer": "Correct  Answer",
+            "ranked": [
+                {"file": "empty"},
+                {"file": "hit", "excerpt": "correct\nanswer"},
+            ],
+        }
+    )
+    result = NormalizedJudge().assess(case, obs)
+    assert result.support_rank == 2 and result.reference_match is False
+    assert result.cost_micros == 0
+    for bad in [
+        {"case_id": "wrong", "rank": 2},
+        {"case_id": "login", "rank": 3},
+        {"case_id": "login", "rank": True},
+        {"case_id": "login", "rank": 2, "cost": 1},
+    ]:
+        with pytest.raises(ProviderUnavailable):
+            NormalizedJudge(lambda request, value=bad: value).assess(case, obs)

@@ -27,7 +27,7 @@
 <br>Changed scores: {{delta.changed|join(', ') or 'None'}}</div>{% endif %}
 {% else %}<p>No runs yet. Add ranked results below to evaluate this version.</p>{% endif %}</section>
 {% if active %}<section><details><summary>Offline judge · sampling and review</summary>
-<p>Literal checks only · $0 · no AI provider. Each pool samples answered cases once per run. Suspicious cases are retrieval misses or reference mismatches. Samples can overlap; never combine their scores.</p>
+<p>New samples: {{ judge_version or "offline judge unavailable" }} · $0 · no AI provider. Each pool samples answered cases once per run. Suspicious cases are retrieval misses or reference mismatches. Samples can overlap; never combine their scores.</p>
 {% for name,pool in pools.items() %}{% set sample=active.samples.get(name) %}
 <h2>{{name|capitalize}} · {{pool.used}} / {{pool.allowance}} used this UTC month</h2>
 {% if sample %}<p>{{sample.judge}} · n={{sample.results|length}} · {{sample.period}}</p>
@@ -35,7 +35,7 @@
 <p><b>{{result.case_id}}</b> · Exact reference: {{'unavailable' if result.reference_match is none else ('yes' if result.reference_match else 'no')}} · {{result.reason}}{% if result.support_rank %} #{{result.support_rank}}{% endif %} · Review: {{verdict or 'pending'}}
 {% if verdict in ['correct','incorrect'] and result.reference_match is not none and (verdict=='correct')!=result.reference_match %}<strong class="warn">Review differs from exact match</strong>{% endif %}</p>
 {% else %}No eligible answers.{% endfor %}
-{% else %}<form class="sample" data-population="{{name}}" data-run="{{active.id}}">
+{% elif judge_version %}<form class="sample" data-population="{{name}}" data-run="{{active.id}}">
 <label>Maximum cases <input type="number" min="1" max="100" value="10" required></label>
 <label>Admin key <input type="password" required autocomplete="off"></label><button>Sample {{name}} cases</button><output></output></form>{% endif %}<hr>
 {% endfor %}</details></section>{% endif %}

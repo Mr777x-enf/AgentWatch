@@ -54,3 +54,5 @@ The single page template takes rows, selected trace t, spans, findings, counts, 
 [Audit storage](audit_storage.py) receives transactional writes from [membership](member_storage.py) and [triage](incident_routes.py). [Migration 012](migrations/012.sql) protects history. [Member routes](member_routes.py) serve admin reads for [Team](templates/team.js). [Tests](tests/test_members.py) cover rollback, attribution and isolation.
 
 [Migration 013](migrations/013.sql) extends the role and audit constraints. [Viewer admission](api.py) calls reserve_login and refund_login in [member storage](member_storage.py). [Team routes](member_routes.py) resolve project and actor from a scoped key. [Team tests](tests/test_members.py) cover delegation, denial, stale credentials, window expiry and concurrent admission.
+
+Evaluation samples: evaluation_routes.py displays the active provider; evaluation_storage.py resolves it after checking retries. judging.py owns the offline evidence request, reply validation and matching.

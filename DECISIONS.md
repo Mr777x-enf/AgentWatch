@@ -318,3 +318,6 @@ Write membership and triage events on the mutation connection, not asynchronousl
 
 ## ADR-033: Delegated team keys and source login windows
 Use separate team-only capabilities, not a copy of the project key. Recheck the acting membership under a shared lock in each mutation. Store its ID with the audit record. Keep project admin as the recovery authority. Use PostgreSQL atomic reservations before password verification so concurrent workers cannot bypass the same source budget. Accept added connections and shared NAT contention for this local deployment; revisit edge limits and pooling before hosting.
+
+### Offline provider boundary
+Allow only versioned local implementations. The normalized transport receives case ID, answer and up to five excerpts, not the reference or project credentials. Validate identity, rank and shape before persistence. Keep stored samples authoritative across configuration changes. Never put network calls in the sampling transaction.

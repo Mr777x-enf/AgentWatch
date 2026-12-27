@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from psycopg.types.json import Jsonb
 
 from evaluation import EVALUATOR, Case, Dataset, Review, Run, evaluate
-from judging import ALLOWANCES, LiteralJudge, Sample, assess_cases, select_cases
+from judging import ALLOWANCES, Sample, assess_cases, configured_judge, select_cases
 from storage import connect, digest
 
 
@@ -188,7 +188,6 @@ def budgets(project: UUID) -> dict:
 
 def sample_run(project: UUID, run: UUID, request: Sample) -> dict:
     """Exactly one offline sample per population and run, including across retries."""
-    judge = LiteralJudge()
     population = request.population
     with connect() as db:
         data = db.execute(
@@ -207,6 +206,7 @@ def sample_run(project: UUID, run: UUID, request: Sample) -> dict:
             if old["requested"] != request.count:
                 raise Conflict
             return old
+        judge = configured_judge()
         period = datetime.now(UTC).date().replace(day=1)
         pool = (project, period, population)
         db.execute(

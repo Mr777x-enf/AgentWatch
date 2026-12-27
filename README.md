@@ -110,3 +110,6 @@ On Team, enter the project admin key and select **View audit log** to see the la
 
 ## Delegated team administration
 On Team, use the project admin key to issue a Team admin login. Save the separate team key once. It can list members, manage viewers and developers, and read audit history. It cannot issue or revoke team admins, perform triage directly, configure sampling, approve fixes or administer billing. Basic login attempts are throttled; wait one minute after a 429 before retrying.
+
+### Offline evaluation provider
+Before launching, optionally set `$env:AGENTWATCH_JUDGE = "local/normalized-v1"` in PowerShell. This finds case-insensitive evidence across whitespace differences in the first five excerpts. It does not change exact reference matching or infer correctness. Remove the variable to restore literal matching. No API key or network required.
