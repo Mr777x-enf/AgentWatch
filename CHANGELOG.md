@@ -38,3 +38,6 @@ Unified navigation across six screens, added trace search, relative span bars, s
 
 ## 2026-12-27 — Local workspace persistence and OTel
 Added migration 010, local persistent workspace commands, admin viewer reset and a request-scoped Node OTel processor. Existing demo stays disposable. Existing pre-010 projects require viewer reset. No cloud deployment or paid calls.
+
+## Windows runner startup
+Hosted initdb could not read the temporary password file. Grant the runner user SID modify access only inside its disposable cluster directory; keep SCRAM authentication. Local runner-mode startup and shutdown passed.

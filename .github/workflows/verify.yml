@@ -19,6 +19,8 @@ jobs:
           $bin = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Where-Object { $_.Name -in '18','17' } | Sort-Object Name -Descending | Select-Object -First 1
           if (-not $bin) { throw 'PostgreSQL 17 or 18 required' }
           Join-Path $bin.FullName 'bin' >> $env:GITHUB_PATH
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          "AGENTWATCH_RUNNER_SID=$sid" >> $env:GITHUB_ENV
       - uses: actions/setup-node@v4
         with:
           node-version: '24.14.0'

@@ -15,6 +15,15 @@ def cluster():
     """Create a password-protected cluster, then stop it before cleanup."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp)
+        if os.name == "nt" and os.getenv("GITHUB_ACTIONS") == "true":
+            # initdb drops the elevated runner's Administrators group. Allow
+            # only the runner's own user SID on this disposable directory.
+            sid = os.environ["AGENTWATCH_RUNNER_SID"]
+            subprocess.run(
+                ["icacls", str(root), "/grant", f"*{sid}:(OI)(CI)M"],
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
         data = root / "db"
         password = secrets.token_hex(24)
         pw = root / "pw"
