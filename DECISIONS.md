@@ -336,3 +336,6 @@ Share a single evidence projection between preview and provider. Receipt lookup 
 
 ### Monthly live admission
 Count committed claims and the candidate together under the project row lock. Unknown costs stay reserved; no timeout refunds. Only explicit admin verification can settle an unknown outcome after ten minutes. Keep reconciled amounts even above the estimate and reject late overwrites. Provider billing remains authoritative.
+
+### Live receipt history
+Record transitions in the same transaction as the claim or outcome, not on reads or retries. Existing receipts get snapshots, not synthetic event times. Keep case-level metadata behind project admin access. The journal does not identify individual users of the shared admin key or resist database-owner tampering.

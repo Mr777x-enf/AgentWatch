@@ -133,3 +133,6 @@ Implemented case preview, consent, project mismatch denial and receipt UI. Nine 
 
 ### Monthly budget and reconciliation
 Migration 016 and project-serialized admission implemented. Nine evaluation tests passed including concurrent last-slot requests, denial, stale reconciliation and replay. Chrome smoke passed with simulated timeout, receipt lookup and verified zero cost. Ruff, mypy, JS and registry checks passed. No live calls or deployment. Next: searchable unresolved receipt queue and audit history. Provider amounts remain manually verified.
+
+### Receipt queue and audit history
+Implemented migration 017, scoped search, pagination and dashboard links. Nine evaluation tests passed with isolation, replay, cursor and mutation checks. Chrome smoke verified mocked timeout, reconciliation, history search and case navigation. No live calls or deployment. Older receipts have snapshots only. Next: named administrator attribution for live approvals and reconciliations.

@@ -62,3 +62,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Added evidence previews, separate data and payment approvals, and receipt lookup to Evaluations.
 
 - Added default-zero monthly live budgets, concurrent admission protection and one-time manual reconciliation of unresolved receipts.
+
+- Added searchable unresolved receipts, case links and append-only live check history to Evaluations.

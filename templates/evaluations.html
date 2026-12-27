@@ -15,6 +15,15 @@
 {% if selected %}<hr><h2>Versions</h2>
 {% for v in range(selected.version,0,-1) %}<a href="?dataset={{selected.id}}&amp;version={{v}}" {% if version==v %}aria-current="page"{% endif %}>Version {{v}}</a>{% endfor %}{% endif %}</aside>
 <div id="workspace" data-id="{{selected.id if selected else ''}}" data-version="{{version or 0}}">
+<section><details><summary>Live receipts &amp; audit history</summary>
+<p>Search all runs in this project. Looking up receipts never contacts the provider. Verify unknown charges against provider records before reconciling.</p>
+<form id="receipts" data-project="{{live_project}}">
+<label>View <select><option value="pending">Unresolved receipts</option><option value="history">Audit history</option></select></label>
+<label>Case ID or run ID <input type="search" maxlength="64" placeholder="All cases"></label>
+<label>Project admin key <input required type="password" autocomplete="off"></label>
+<button value="search">Search receipts</button> <button value="older" hidden>Older records</button>
+<output aria-live="polite"></output><div class="records"></div>
+</form></details></section>
 {% if selected %}{% set base='?dataset='~selected.id~'&version='~version %}
 <section><div class="line"><h2>{{selected.name}} · v{{version}}</h2><a href="/v1/datasets/{{selected.id}}/versions/{{version}}">Export JSON</a></div>
 {% if active %}<div class="line"><b>{{active.label}}</b><small>{{active.evaluator}} · {{active.created.strftime('%Y-%m-%d %H:%M UTC')}}</small></div>
@@ -66,7 +75,7 @@
 {% set payload=evidence(obs) if obs else none %}
 {% if payload %}
 <details><summary>OpenAI evidence check · {{'Paid' if live_enabled else 'Disabled'}}</summary>
-<form class="live" data-run="{{active.id}}" data-case="{{c.id}}" data-project="{{live_project}}" data-model="{{live_model}}" data-cap="{{live_quote}}">
+<form class="live" id="receipt-{{c.id}}" data-run="{{active.id}}" data-case="{{c.id}}" data-project="{{live_project}}" data-model="{{live_model}}" data-cap="{{live_quote}}">
 <p>Case <b>{{c.id}}</b> · {{live_model}}</p>
 <label>Project admin key <input type="password" autocomplete="off" required></label>
 <button type="submit" value="receipt">Look up receipt</button>

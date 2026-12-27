@@ -128,3 +128,35 @@ def receipt(project: UUID, run: UUID, case_id: str) -> dict:
             else "unknown"
         )
         return {"state": state, **row}
+
+
+class ReceiptSearch(StrictModel):
+    history: bool = Field(default=False, strict=True)
+    query: str = Field(default="", max_length=64, pattern=r"^[a-zA-Z0-9_.-]*$")
+    before: int | None = Field(default=None, strict=True, gt=0, le=2**63 - 1)
+
+
+def search(project: UUID, filters: ReceiptSearch) -> dict:
+    with connect() as db:
+        rows = db.execute(
+            """SELECT a.sequence,a.recorded,a.run,a.case_id,a.action,a.verdict,a.amount_micros,
+          r.dataset,r.version,c.created,c.model,
+          c.created <= now()-interval '10 minutes' AS stale
+          FROM live_audit a JOIN live_checks c USING(project,run,case_id)
+          JOIN evaluation_runs r ON r.project=a.project AND r.id=a.run
+          WHERE a.project=%s AND a.sequence < %s
+          AND (%s OR (a.action IN ('claimed','snapshot') AND c.verdict IS NULL AND c.verified_micros IS NULL))
+          AND (strpos(lower(a.case_id),lower(%s))>0 OR strpos(a.run::text,lower(%s))>0)
+          ORDER BY a.sequence DESC LIMIT 26""",
+            (
+                project,
+                filters.before or 2**63 - 1,
+                filters.history,
+                filters.query,
+                filters.query,
+            ),
+        ).fetchall()
+        return {
+            "items": rows[:25],
+            "before": rows[24]["sequence"] if len(rows) > 25 else None,
+        }

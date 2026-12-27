@@ -88,9 +88,69 @@ async function liveCheck(form, action) {
   }
 }
 
+const receipts = document.querySelector("#receipts");
+const older = receipts.querySelector('[value="older"]');
+receipts.querySelectorAll("select,input[type=search]").forEach(field => {
+  field.addEventListener("input", () => { older.hidden = true; });
+});
+function revealReceipt() {
+  if (!location.hash.startsWith("#receipt-")) return;
+  const target = document.getElementById(location.hash.slice(1));
+  if (target) {
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+    target.scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", revealReceipt);
+revealReceipt();
+
+async function searchReceipts(form, action) {
+  const history = form.querySelector("select").value === "history";
+  const query = form.querySelector("input[type=search]").value.trim();
+  const key = form.querySelector("input[type=password]");
+  const output = form.querySelector("output");
+  const records = form.querySelector(".records");
+  const headers = {"Content-Type":"application/json", Authorization:"Bearer " + key.value, "X-Preview-Project":form.dataset.project};
+  const before = action === "older" ? Number(older.dataset.before) : null;
+  key.value = "";
+  records.replaceChildren();
+  older.hidden = true;
+  output.textContent = "Loading receipts…";
+  const controls = form.querySelectorAll("select,input,button");
+  controls.forEach(control => control.disabled = true);
+  try {
+    const response = await fetch("/v1/live/receipts", {method:"POST",headers,body:JSON.stringify({history,query,before})});
+    if (!response.ok) {
+      output.textContent = response.status === 422 ? "Use letters, numbers, dots, underscores or hyphens." : "Unable to load receipts. Check the project admin key.";
+      return;
+    }
+    const data = await response.json();
+    for (const row of data.items) {
+      const link = document.createElement("a");
+      link.href = "?dataset=" + row.dataset + "&version=" + row.version + "&run=" + row.run + "#receipt-" + row.case_id;
+      link.textContent = row.case_id + " · " + row.run;
+      const line = document.createElement("p");
+      const status = history ? row.action : row.stale ? "Ready for verification" : "Pending · wait 10 minutes from submission";
+      const amount = row.amount_micros == null ? "" : (row.action === "claimed" ? " · approved cap " : " · verified ") + row.amount_micros + " micro-USD";
+      line.append(link, document.createElement("br"), status + " · " + new Date(history ? row.recorded : row.created).toLocaleString() + (row.verdict ? " · " + row.verdict : "") + amount);
+      records.append(line);
+    }
+    older.hidden = !data.before;
+    older.dataset.before = data.before;
+    output.textContent = data.items.length ? data.items.length + " records shown. Select a case to open its receipt." : "No matching records.";
+  } catch {
+    output.textContent = "Could not load receipts. Try again.";
+  } finally {
+    controls.forEach(control => control.disabled = false);
+  }
+}
+
 workspace.addEventListener("submit", async function submitEvaluation(event) {
   event.preventDefault();
   const form = event.target;
+  if (form === receipts) return searchReceipts(form, event.submitter?.value);
   if (form.matches(".live")) return liveCheck(form, event.submitter?.value);
   const key = form.querySelector("input[type=password]");
   const credential = key.value;

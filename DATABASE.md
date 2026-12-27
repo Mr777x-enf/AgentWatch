@@ -85,3 +85,5 @@ Transactional constraint changes permit team_admin and attributed membership wri
 015 adds live_checks. Apply transactionally before enabling the live endpoint. Disable live execution before rollback. Preserve every live claim separately and reconcile against provider usage before re-enabling after restore: an old snapshot can lose duplicate protection.
 
 016 adds nullable verified cost and timestamp plus the project/time index. Apply transactionally. Disable live traffic and preserve claims and attestations before restoring a pre-016 snapshot. Reconcile any lost claims against provider records before restarting.
+
+017 installs live_audit with transactional event triggers, mutation protection and one snapshot per previously untracked receipt. Reapplying does not invent historical transitions. Before rollback disable live writes, preserve the journal and claims, and restore a consistent pre-017 snapshot with matching code. Reconcile post-snapshot provider usage before enabling requests.

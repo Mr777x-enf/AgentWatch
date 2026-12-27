@@ -261,6 +261,33 @@ def test_versioned_evaluations(monkeypatch):
                     workers.map(lambda url: post(url, consent).status_code, targets)
                 ) == [200, 429]
             assert len(calls) == 3
+            queue = "/v1/live/receipts"
+            assert post(queue, {}, key).status_code == 401
+            assert post(queue, {"history": True}, foreign_admin).json()["items"] == []
+            pending = post(queue, {"query": "LOG"}).json()["items"]
+            assert len(pending) == 1 and pending[0]["case_id"] == "login"
+            assert post(queue, {"query": "_"}).json()["items"] == []
+            history = post(queue, {"history": True, "query": second["id"]}).json()[
+                "items"
+            ]
+            assert [e["action"] for e in history] == ["reconciled", "claimed"]
+            assert history[0]["amount_micros"] == 0
+            assert len(post(queue, {"history": True}).json()["items"]) == 5
+            assert (
+                post(
+                    queue,
+                    {
+                        "history": True,
+                        "before": history[0]["sequence"],
+                        "query": second["id"],
+                    },
+                ).json()["items"]
+                == history[1:]
+            )
+            import psycopg
+
+            with pytest.raises(psycopg.errors.RaiseException), storage.connect() as db:
+                db.execute("DELETE FROM live_audit WHERE project=%s", (owner,))
             assert (
                 http.get(
                     endpoint + "/login",

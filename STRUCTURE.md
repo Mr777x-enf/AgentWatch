@@ -66,3 +66,5 @@ Live checks: evaluation_routes.py authenticates administrators, live_storage.py 
 evaluation_routes.py supplies live_provider.evidence and configuration status to evaluations.html. evaluations.js clears the admin key and submits either a read-only receipt lookup or an approved single-case check.
 
 Migration 016 supports live_storage.budget and reconcile. Evaluation routes display totals and accept admin attestations from the receipt form.
+
+Migration 017 journals live_checks changes. live_storage.search joins journal and run metadata for the project admin receipt search in evaluation_routes.py and evaluations.js.

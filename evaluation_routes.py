@@ -73,6 +73,14 @@ def register(app, viewer, templates):
         store.review(project, run, data)
         return data
 
+    @router.post("/v1/live/receipts")
+    def receipts(
+        request: Request, data: live_storage.ReceiptSearch, project=Depends(admin)
+    ):
+        if request.headers.get("X-Preview-Project", str(project)) != str(project):
+            raise store.Missing
+        return live_storage.search(project, data)
+
     @router.get("/v1/evaluations/{run}/live/{case_id}")
     def live_receipt(request: Request, run: UUID, case_id: str, project=Depends(admin)):
         if request.headers.get("X-Preview-Project", str(project)) != str(project):
