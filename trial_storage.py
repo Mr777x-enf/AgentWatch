@@ -19,6 +19,22 @@ class Approval(StrictModel):
     cap_micros: int = Field(strict=True, ge=1, le=20000000)
 
 
+def recover_interrupted(project: UUID) -> int:
+    """Release stale local holds once. Never infer the outcome of external work."""
+    with connect() as db:
+        db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
+        rows = db.execute(
+            """UPDATE provider_trials SET state='failed'
+            WHERE project=%s AND state='running' AND judge='local/normalized-v1'
+            AND created <= statement_timestamp() - interval '5 minutes'
+            RETURNING event""",
+            (project,),
+        ).fetchall()
+        for row in rows:
+            ledger.post_locked(db, project, row["event"], "close", 0, "failed")
+        return len(rows)
+
+
 def status(project: UUID, run: UUID) -> dict | None:
     with connect() as db:
         return db.execute(
@@ -68,6 +84,15 @@ def trial(project: UUID, run: UUID, approval: Approval) -> dict:
     state = "completed" if results is not None else "failed"
     with connect() as db:
         db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
+        current = db.execute(
+            """SELECT state,judge,reserved,cap,results FROM provider_trials
+            WHERE project=%s AND run=%s AND event=%s""",
+            (project, run, event),
+        ).fetchone()
+        if not current:
+            raise Missing
+        if current["state"] != "running":
+            return current
         ledger.post_locked(
             db, project, event, "close", amount if results is not None else 0, state
         )

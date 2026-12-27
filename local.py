@@ -87,6 +87,8 @@ def serve(key: str) -> None:
     import uvicorn
 
     import storage
+    import trial_storage
+    from billing_storage import Conflict as LedgerConflict
 
     project = storage.identify(key)
     if not project:
@@ -94,7 +96,19 @@ def serve(key: str) -> None:
     stop = Event()
 
     def maintain():
-        while not stop.wait(3600):
+        minutes = 0
+        while not stop.is_set():
+            try:
+                trial_storage.recover_interrupted(project)
+            except psycopg.Error, LedgerConflict:
+                print(
+                    "Trial recovery unavailable; retrying next minute", file=sys.stderr
+                )
+            if stop.wait(60):
+                return
+            minutes += 1
+            if minutes % 60:
+                continue
             try:
                 storage.purge(project)
             except psycopg.Error:

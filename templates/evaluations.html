@@ -29,6 +29,7 @@
 {% if active %}
 <section><details><summary>Sandbox trial · all answered cases</summary>
 {% if trial %}
+{% if trial.state == 'running' %}<p>Refresh to check progress. The local launcher refunds unfinished sandbox trials after five minutes on its next recovery check.</p>{% endif %}
 <p>{{trial.judge}} · {{trial.state}} · {{trial.reserved}} micro-USD reserved at approval · cap {{trial.cap}}. Failed trials refund the full reservation.</p>
 {% for item in trial.results or [] %}<p><b>{{item.case_id}}</b> · {{item.reason}}{% if item.support_rank %} #{{item.support_rank}}{% endif %}</p>{% endfor %}
 {% elif quote %}

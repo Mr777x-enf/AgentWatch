@@ -324,3 +324,6 @@ Allow only versioned local implementations. The normalized transport receives ca
 
 ### Approved sandbox trial
 Serialize reservations by project, insert the hold and unique run record together, then release the connection before local assessment. Settle and store results atomically. Generic billing cannot close trial events. One run is one idempotency key. A process crash can strand a reservation; reconcile before introducing live providers.
+
+### Interrupted local trials
+Use database time and the existing project lock to serialize timeout refunds with settlement. Five minutes is a conservative timeout for bounded local matching, not evidence that a remote request failed. Discard late results. Never apply this policy to paid external providers.

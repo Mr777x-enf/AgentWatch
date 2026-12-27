@@ -216,6 +216,36 @@ def test_versioned_evaluations(monkeypatch):
             failed = paths[0].removesuffix("samples") + "trial"
             assert post(failed, approval).json()["state"] == "failed"
         assert post(failed, approval).json()["state"] == "failed"
+        import trial_storage
+
+        late = paths[1].removesuffix("samples") + "trial"
+        original = trial_storage.assess_cases
+        other_project = storage.identify(other)
+        assert other_project
+
+        def delayed(*args):
+            assert trial_storage.recover_interrupted(owner) == 0
+            with storage.connect() as db:
+                db.execute(
+                    """UPDATE provider_trials SET created=now()-interval '6 minutes'
+                    WHERE project=%s AND state='running'""",
+                    (owner,),
+                )
+            assert trial_storage.recover_interrupted(other_project) == 0
+            with ThreadPoolExecutor(2) as workers:
+                recovered = list(
+                    workers.map(trial_storage.recover_interrupted, [owner, owner])
+                )
+            assert sorted(recovered) == [0, 1]
+            return original(*args)
+
+        with monkeypatch.context() as patch:
+            patch.setattr("trial_storage.assess_cases", delayed)
+            recovered_trial = post(late, approval).json()
+        assert (
+            recovered_trial["state"] == "failed" and recovered_trial["results"] is None
+        )
+        assert post(late, approval).json() == recovered_trial
         with storage.connect() as db:
             assert ledger.balances(db, owner, ledger.month()) == (
                 0,

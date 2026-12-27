@@ -54,3 +54,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Added optional normalized offline evidence matching and provider status in Evaluations. Existing samples retain their original judge.
 
 - Evaluations now offers explicitly approved, capped sandbox trials with saved results and refunds on handled provider failures.
+
+- Recover interrupted offline sandbox trials and refund their holds without rerunning work or accepting late results.

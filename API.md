@@ -97,3 +97,5 @@ Migration 013 extends /v1/members with role team_admin. Creation returns team_ke
 New evaluation samples use AGENTWATCH_JUDGE (local/literal-v1 by default or local/normalized-v1). Unknown settings or invalid evidence replies return 503 without debiting allowance. Identical retries return the saved judge and results, including after configuration changes. No per-request provider override.
 
 POST /v1/evaluations/{run}/trial requires project admin bearer authentication and {"approved":true,"cap_micros":1000} for a one-answer example. Fixed local/normalized-v1 simulation: 1,000 micro-USD per answered observation. Denials: 403 unapproved, 404 inaccessible run, 409 no answers, insufficient funds, low cap or changed replay. Same cap returns existing state (running, completed or failed), judge, reserved, cap and results. Only completed trials consume simulated funds; individual local assessments still have zero real cost.
+
+Sandbox recovery: a running local/normalized-v1 trial at least five minutes old can transition to failed with null results and a zero-cost close. Identical submissions return this final receipt without launching new work.

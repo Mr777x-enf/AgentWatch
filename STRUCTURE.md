@@ -58,3 +58,5 @@ The single page template takes rows, selected trace t, spans, findings, counts, 
 Evaluation samples: evaluation_routes.py displays the active provider; evaluation_storage.py resolves it after checking retries. judging.py owns the offline evidence request, reply validation and matching.
 
 Trial path: evaluations.js submits the displayed cap to evaluation_routes.py. trial_storage.py uses migration 014 and billing_storage.post_locked for reservation and settlement around local normalized assessment.
+
+Both local launchers use local.serve maintenance: trial_storage.recover_interrupted checks the authenticated project on startup and each minute; hourly retention remains separate.

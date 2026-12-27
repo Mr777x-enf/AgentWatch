@@ -121,3 +121,6 @@ Implemented version selection, normalized evidence transport and dashboard statu
 
 ### Approved sandbox trials
 Implemented migration 014, project-scoped capped reservations, offline execution, receipts and dashboard controls. Local evaluation and billing suites passed (10 tests); reran all 9 evaluation tests with failure refund, replay and rendered receipt assertions. Ruff, mypy, JS syntax and registry passed. No live calls, deployment or browser interaction test. Next: recover interrupted running reservations before enabling external execution.
+
+### Interrupted sandbox recovery
+Implemented startup and minute checks for stale local holds. Ten local evaluation/billing tests passed, including simulated age, foreign project denial, concurrent recovery, late completion, replay and restored balance. Ruff, mypy and registry passed. No wall-clock crash drill or deployment. Standalone ASGI needs separate maintenance. Next: external provider integration with explicit spend and data authorization, not automatic offline refunds for unknown external outcomes.
