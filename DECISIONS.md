@@ -342,3 +342,6 @@ Record transitions in the same transaction as the claim or outcome, not on reads
 
 ### Live attribution
 Require the existing project bearer for spending authority. An optional team credential identifies the acting membership, not a second independent approver. Validate under a shared row lock and pass only its ID transaction-locally to the audit trigger. Snapshot the username to avoid misattribution after account deletion or name reuse. Never infer names for older events.
+
+### Named operator policy
+Enforce the switch inside the live write transaction, not only in the dashboard. Unknown configured values require attribution. Filter by the immutable event membership ID rather than current username so revoked and reissued accounts remain distinct. This identifies a credential, not two independent humans.

@@ -139,3 +139,6 @@ Implemented migration 017, scoped search, pagination and dashboard links. Nine e
 
 ### Named live audit attribution
 Implemented migration 018 and optional scoped Team admin attribution alongside project admin authorization. Eleven evaluation and membership tests passed, including foreign/revoked key denial, replay and historical identity after revocation. Chrome smoke with a mock provider verified key clearing and journal display. Ruff, mypy, JS and registry checks passed. Not deployed. No real charges. Shared-key actions remain possible. Next: optional enforcement of named live operators and audit filtering by membership.
+
+### Named operator enforcement and search
+Implemented server-side optional enforcement and exact audit membership filtering. Nine evaluation tests passed on rerun (first concurrent run lacked report during run creation; cause unconfirmed). Chrome smoke passed with mocked provider, missing-key feedback, named approval and reconciliation, filter selection and search. Ruff, mypy, JS and registry passed. Not deployed. Next: improve run-creation diagnostics for intermittent integration failures.

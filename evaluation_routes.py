@@ -212,6 +212,7 @@ def register(app, viewer, templates):
                 "live_project": str(project),
                 "live_enabled": live_provider.enabled(project),
                 "live_model": live_provider.MODEL,
+                "actor_required": live_storage.actor_required(),
                 "live_budget": live_storage.overview(project) if active else None,
                 "live_quote": live_provider.QUOTE,
                 "evidence": live_provider.evidence,

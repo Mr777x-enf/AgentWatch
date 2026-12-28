@@ -33,6 +33,11 @@ async function liveCheck(form, action) {
   const output = form.querySelector("output");
   const options = {headers: {Authorization: "Bearer " + key.value, "X-Preview-Project": project}};
   const actor = form.querySelector(".actor-key");
+  if ((paid || action === "resolve") && actor.dataset.required === "1" && !actor.value) {
+    output.textContent = "Enter your team admin key for this action.";
+    actor.focus();
+    return;
+  }
   if ((paid || action === "resolve") && actor.value) options.headers["X-Team-Key"] = actor.value;
   let path = "/v1/evaluations/" + run + "/live";
   if (action === "resolve") {
@@ -112,6 +117,8 @@ revealReceipt();
 async function searchReceipts(form, action) {
   const history = form.querySelector("select").value === "history";
   const query = form.querySelector("input[type=search]").value.trim();
+  const actorFilter = form.querySelector(".actor-filter");
+  const actor_id = actorFilter.value.trim() || null;
   const key = form.querySelector("input[type=password]");
   const output = form.querySelector("output");
   const records = form.querySelector(".records");
@@ -124,9 +131,9 @@ async function searchReceipts(form, action) {
   const controls = form.querySelectorAll("select,input,button");
   controls.forEach(control => control.disabled = true);
   try {
-    const response = await fetch("/v1/live/receipts", {method:"POST",headers,body:JSON.stringify({history,query,before})});
+    const response = await fetch("/v1/live/receipts", {method:"POST",headers,body:JSON.stringify({history,query,before,actor_id})});
     if (!response.ok) {
-      output.textContent = response.status === 422 ? "Use letters, numbers, dots, underscores or hyphens." : "Unable to load receipts. Check the project admin key.";
+      output.textContent = response.status === 422 ? "Check the membership UUID and case or run ID." : "Unable to load receipts. Check the project admin key.";
       return;
     }
     const data = await response.json();
@@ -140,6 +147,18 @@ async function searchReceipts(form, action) {
       const status = (history ? row.action : row.stale ? "Ready for verification" : "Pending · wait 10 minutes from submission") + " · " + attribution;
       const amount = row.amount_micros == null ? "" : (row.action === "claimed" ? " · approved cap " : " · verified ") + row.amount_micros + " micro-USD";
       line.append(link, document.createElement("br"), status + " · " + new Date(history ? row.recorded : row.created).toLocaleString() + (row.verdict ? " · " + row.verdict : "") + amount);
+      if (row.actor_id && !actor_id) {
+        const filter = document.createElement("button");
+        filter.type = "button";
+        filter.textContent = "Filter by this administrator";
+        filter.addEventListener("click", () => {
+          actorFilter.value = row.actor_id;
+          older.hidden = true;
+          output.textContent = "Re-enter your project key and search to apply the filter.";
+          key.focus();
+        });
+        line.append(" ", filter);
+      }
       records.append(line);
     }
     older.hidden = !data.before;

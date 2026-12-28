@@ -47,7 +47,17 @@ def overview(project: UUID) -> dict:
         return budget(db, project)
 
 
+def actor_required() -> bool:
+    return os.getenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", "0").strip().lower() not in {
+        "0",
+        "false",
+        "off",
+    }
+
+
 def bind_actor(db: Any, project: UUID, team_key: str | None) -> None:
+    if actor_required() and not team_key:
+        raise PermissionError
     actor = ""
     if team_key is not None:
         row = db.execute(
@@ -155,6 +165,7 @@ def receipt(project: UUID, run: UUID, case_id: str) -> dict:
 
 
 class ReceiptSearch(StrictModel):
+    actor_id: UUID | None = None
     history: bool = Field(default=False, strict=True)
     query: str = Field(default="", max_length=64, pattern=r"^[a-zA-Z0-9_.-]*$")
     before: int | None = Field(default=None, strict=True, gt=0, le=2**63 - 1)
@@ -169,12 +180,15 @@ def search(project: UUID, filters: ReceiptSearch) -> dict:
           FROM live_audit a JOIN live_checks c USING(project,run,case_id)
           JOIN evaluation_runs r ON r.project=a.project AND r.id=a.run
           WHERE a.project=%s AND a.sequence < %s
+          AND (%s::uuid IS NULL OR a.actor_id=%s)
           AND (%s OR (a.action IN ('claimed','snapshot') AND c.verdict IS NULL AND c.verified_micros IS NULL))
           AND (strpos(lower(a.case_id),lower(%s))>0 OR strpos(a.run::text,lower(%s))>0)
           ORDER BY a.sequence DESC LIMIT 26""",
             (
                 project,
                 filters.before or 2**63 - 1,
+                filters.actor_id,
+                filters.actor_id,
                 filters.history,
                 filters.query,
                 filters.query,

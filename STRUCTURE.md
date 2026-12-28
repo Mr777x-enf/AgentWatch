@@ -70,3 +70,5 @@ Migration 016 supports live_storage.budget and reconcile. Evaluation routes disp
 Migration 017 journals live_checks changes. live_storage.search joins journal and run metadata for the project admin receipt search in evaluation_routes.py and evaluations.js.
 
 Live writes call live_storage.bind_actor inside the project lock. Migration 018 snapshots the validated membership in live_audit. The receipt search UI renders the name and stable ID as text.
+
+live_storage.actor_required supplies the dashboard hint and bind_actor enforcement. ReceiptSearch.actor_id scopes both receipt views to the stored audit identity.

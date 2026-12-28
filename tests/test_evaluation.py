@@ -82,6 +82,7 @@ def test_mixed_denominator():
 
 
 def test_versioned_evaluations(monkeypatch):
+    monkeypatch.delenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", raising=False)
     monkeypatch.delenv("AGENTWATCH_JUDGE", raising=False)
     with cluster(), TestClient(app) as http:
         storage.migrate()
@@ -245,7 +246,11 @@ def test_versioned_evaluations(monkeypatch):
             assert post(endpoint, consent, approver["team_key"]).status_code == 401
             assert named(endpoint, consent, outsider).status_code == 403
             assert not calls
+            patch.setenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", "1")
+            assert post(endpoint, consent).status_code == 403
+            assert not calls
             saved = named(endpoint, consent, approver).json()
+            patch.setenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", "0")
             assert saved["verdict"] == "uncertain"
             assert post(endpoint, consent).json() == saved
             assert len(calls) == 1
@@ -267,7 +272,16 @@ def test_versioned_evaluations(monkeypatch):
                 )
             assert member_storage.revoke(owner, approver["id"])
             assert named(reconcile, verified, approver).status_code == 403
+            patch.setenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", "1")
+            assert post(reconcile, verified).status_code == 403
+            assert (
+                http.get(
+                    uncertain + "/login", headers={"Authorization": "Bearer " + admin}
+                ).status_code
+                == 200
+            )
             resolved = named(reconcile, verified, reviewer).json()
+            patch.setenv("AGENTWATCH_REQUIRE_LIVE_ACTOR", "0")
             assert resolved["state"] == "reconciled"
             assert post(reconcile, verified).json() == resolved
             assert post(reconcile, {**verified, "amount_micros": 1}).status_code == 409
@@ -303,6 +317,14 @@ def test_versioned_evaluations(monkeypatch):
             assert events[0]["actor_kind"] == "system"
             assert events[1]["actor_id"] == str(approver["id"])
             assert events[1]["actor_name"] == "approver"
+            actor_filter = {"history": True, "actor_id": str(approver["id"])}
+            assert post(queue, actor_filter).json()["items"] == [events[1]]
+            assert post(queue, actor_filter, foreign_admin).json()["items"] == []
+            assert (
+                post(queue, {**actor_filter, "query": second["id"]}).json()["items"]
+                == []
+            )
+            assert post(queue, {"actor_id": "bad"}).status_code == 422
             assert len(post(queue, {"history": True}).json()["items"]) == 5
             assert (
                 post(
