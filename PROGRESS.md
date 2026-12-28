@@ -142,3 +142,6 @@ Implemented migration 018 and optional scoped Team admin attribution alongside p
 
 ### Named operator enforcement and search
 Implemented server-side optional enforcement and exact audit membership filtering. Nine evaluation tests passed on rerun (first concurrent run lacked report during run creation; cause unconfirmed). Chrome smoke passed with mocked provider, missing-key feedback, named approval and reconciliation, filter selection and search. Ruff, mypy, JS and registry passed. Not deployed. Next: improve run-creation diagnostics for intermittent integration failures.
+
+### Offline presentation
+Verified all four steps and restart in Chrome offline at widths 1360 and 390 with no horizontal overflow. Synthetic only; no backend, deployment or payment changes. Next: collect presentation feedback.

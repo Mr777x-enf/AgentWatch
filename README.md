@@ -131,3 +131,6 @@ Under Evaluations, open Live receipts & audit history. Use the project admin key
 For named attribution, enter your own Team admin key alongside the project admin key when approving a live check or recording a verified amount. Audit history retains the username and membership ID even after revocation. Without a team key, new actions show Shared project admin. Never share the project key merely to enable attribution.
 
 Set AGENTWATCH_REQUIRE_LIVE_ACTOR=1 on every server worker to require a current Team admin key alongside the project admin key for live approvals and reconciliations. The default is optional. Receipt lookup and search still need only the project admin key. In audit history, choose Filter by this administrator, then enter the project key and search. The membership ID distinguishes reused usernames.
+
+### Show AgentWatch without setup
+Double-click [AgentWatch-Demo.html](AgentWatch-Demo.html) to present a four-step offline walkthrough. Follow Inspect trace, Investigate incident and Compare results. This standalone sample uses synthetic data, not a live backend. It requires no credentials, payment setup or database.

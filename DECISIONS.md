@@ -345,3 +345,6 @@ Require the existing project bearer for spending authority. An optional team cre
 
 ### Named operator policy
 Enforce the switch inside the live write transaction, not only in the dashboard. Unknown configured values require attribution. Filter by the immutable event membership ID rather than current username so revoked and reissued accounts remain distinct. This identifies a credential, not two independent humans.
+
+### Offline showcase
+Keep synthetic sample screens separate from authenticated routes. No login bypass or live integration. The demo CSP blocks network connections and external assets.

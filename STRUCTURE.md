@@ -72,3 +72,5 @@ Migration 017 journals live_checks changes. live_storage.search joins journal an
 Live writes call live_storage.bind_actor inside the project lock. Migration 018 snapshots the validated membership in live_audit. The receipt search UI renders the name and stable ID as text.
 
 live_storage.actor_required supplies the dashboard hint and bind_actor enforcement. ReceiptSearch.actor_id scopes both receipt views to the stored audit identity.
+
+AgentWatch-Demo.html is a standalone offline presentation. Embedded styles and hash navigation keep it portable and independent of server routes.

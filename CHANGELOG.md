@@ -68,3 +68,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Added optional named attribution for live commitments and verified costs without granting spending rights to team keys.
 
 - Added opt-in named live operator enforcement and exact membership filtering for receipt searches.
+
+- Added a portable four-screen offline AgentWatch walkthrough.
