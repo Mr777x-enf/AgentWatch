@@ -10,7 +10,7 @@ from evaluation import StrictModel
 from evaluation_storage import Conflict, Missing
 from judging import ProviderUnavailable
 from live_provider import MODEL, QUOTE, Consent, authorize, check, evidence
-from storage import connect
+from storage import connect, digest
 
 
 class BudgetExceeded(Exception):
@@ -47,12 +47,33 @@ def overview(project: UUID) -> dict:
         return budget(db, project)
 
 
-def reconcile(project: UUID, run: UUID, case_id: str, data: Reconciliation) -> dict:
+def bind_actor(db: Any, project: UUID, team_key: str | None) -> None:
+    actor = ""
+    if team_key is not None:
+        row = db.execute(
+            """SELECT id FROM project_members WHERE project=%s AND role='team_admin'
+            AND triage_digest=%s FOR SHARE""",
+            (project, digest(team_key)),
+        ).fetchone()
+        if not row:
+            raise PermissionError
+        actor = str(row["id"])
+    db.execute("SELECT set_config('agentwatch.live_actor',%s,true)", (actor,))
+
+
+def reconcile(
+    project: UUID,
+    run: UUID,
+    case_id: str,
+    data: Reconciliation,
+    team_key: str | None = None,
+) -> dict:
     if not data.verified:
         raise PermissionError
     params = (project, run, case_id)
     with connect() as db:
         db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
+        bind_actor(db, project, team_key)
         row = db.execute(
             """SELECT verdict,verified_micros,created <= now()-interval '10 minutes' AS stale
             FROM live_checks WHERE project=%s AND run=%s AND case_id=%s FOR UPDATE""",
@@ -75,7 +96,9 @@ def reconcile(project: UUID, run: UUID, case_id: str, data: Reconciliation) -> d
     return receipt(project, run, case_id)
 
 
-def execute(project: UUID, run: UUID, consent: Consent) -> dict:
+def execute(
+    project: UUID, run: UUID, consent: Consent, team_key: str | None = None
+) -> dict:
     key = authorize(project, consent)
     params = (project, run, consent.case_id)
     with connect() as db:
@@ -88,6 +111,7 @@ def execute(project: UUID, run: UUID, consent: Consent) -> dict:
         if not payload:
             raise Missing
         db.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project,))
+        bind_actor(db, project, team_key)
         claimed = db.execute(
             """INSERT INTO live_checks(project,run,case_id,model,cap_micros)
         VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING model""",
@@ -140,7 +164,7 @@ def search(project: UUID, filters: ReceiptSearch) -> dict:
     with connect() as db:
         rows = db.execute(
             """SELECT a.sequence,a.recorded,a.run,a.case_id,a.action,a.verdict,a.amount_micros,
-          r.dataset,r.version,c.created,c.model,
+          a.actor_id,a.actor_name,a.actor_kind,r.dataset,r.version,c.created,c.model,
           c.created <= now()-interval '10 minutes' AS stale
           FROM live_audit a JOIN live_checks c USING(project,run,case_id)
           JOIN evaluation_runs r ON r.project=a.project AND r.id=a.run

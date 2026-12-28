@@ -98,21 +98,25 @@ def register(app, viewer, templates):
         if request.headers.get("X-Preview-Project", str(project)) != str(project):
             raise store.Missing
         try:
-            return live_storage.reconcile(project, run, case_id, data)
+            return live_storage.reconcile(
+                project, run, case_id, data, request.headers.get("X-Team-Key")
+            )
         except PermissionError:
-            raise HTTPException(403, "provider verification required") from None
+            raise HTTPException(403, "check verification and team credential") from None
 
     @router.post("/v1/evaluations/{run}/live")
     def live(request: Request, run: UUID, data: Consent, project=Depends(admin)):
         if request.headers.get("X-Preview-Project", str(project)) != str(project):
             raise store.Missing
         try:
-            return live_storage.execute(project, run, data)
+            return live_storage.execute(
+                project, run, data, request.headers.get("X-Team-Key")
+            )
         except live_storage.BudgetExceeded:
             raise HTTPException(429, "monthly live budget exceeded") from None
         except PermissionError:
             raise HTTPException(
-                403, "approve export, model and charge ceiling"
+                403, "check approvals, model, charge ceiling and team credential"
             ) from None
         except ProviderUnavailable:
             raise HTTPException(503, "live checks disabled") from None

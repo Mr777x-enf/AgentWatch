@@ -339,3 +339,6 @@ Count committed claims and the candidate together under the project row lock. Un
 
 ### Live receipt history
 Record transitions in the same transaction as the claim or outcome, not on reads or retries. Existing receipts get snapshots, not synthetic event times. Keep case-level metadata behind project admin access. The journal does not identify individual users of the shared admin key or resist database-owner tampering.
+
+### Live attribution
+Require the existing project bearer for spending authority. An optional team credential identifies the acting membership, not a second independent approver. Validate under a shared row lock and pass only its ID transaction-locally to the audit trigger. Snapshot the username to avoid misattribution after account deletion or name reuse. Never infer names for older events.

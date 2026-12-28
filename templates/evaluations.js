@@ -32,6 +32,8 @@ async function liveCheck(form, action) {
   const key = form.querySelector("input[type=password]");
   const output = form.querySelector("output");
   const options = {headers: {Authorization: "Bearer " + key.value, "X-Preview-Project": project}};
+  const actor = form.querySelector(".actor-key");
+  if ((paid || action === "resolve") && actor.value) options.headers["X-Team-Key"] = actor.value;
   let path = "/v1/evaluations/" + run + "/live";
   if (action === "resolve") {
     const amount = form.querySelector(".amount");
@@ -52,6 +54,7 @@ async function liveCheck(form, action) {
     path += "/" + encodeURIComponent(caseId);
   }
   form.reset();
+  actor.value = "";
   key.value = "";
   form.dataset.busy = "yes";
   form.querySelectorAll("button,input").forEach(control => control.disabled = true);
@@ -132,7 +135,9 @@ async function searchReceipts(form, action) {
       link.href = "?dataset=" + row.dataset + "&version=" + row.version + "&run=" + row.run + "#receipt-" + row.case_id;
       link.textContent = row.case_id + " · " + row.run;
       const line = document.createElement("p");
-      const status = history ? row.action : row.stale ? "Ready for verification" : "Pending · wait 10 minutes from submission";
+      const attribution = row.actor_kind === "named" ? row.actor_name + " (" + row.actor_id + ")" :
+        ({shared:"Shared project admin",system:"System"})[row.actor_kind] || "Not recorded";
+      const status = (history ? row.action : row.stale ? "Ready for verification" : "Pending · wait 10 minutes from submission") + " · " + attribution;
       const amount = row.amount_micros == null ? "" : (row.action === "claimed" ? " · approved cap " : " · verified ") + row.amount_micros + " micro-USD";
       line.append(link, document.createElement("br"), status + " · " + new Date(history ? row.recorded : row.created).toLocaleString() + (row.verdict ? " · " + row.verdict : "") + amount);
       records.append(line);

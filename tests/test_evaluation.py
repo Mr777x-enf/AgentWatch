@@ -224,7 +224,28 @@ def test_versioned_evaluations(monkeypatch):
             assert post(endpoint, consent).status_code == 429
             assert not calls
             patch.setenv("AGENTWATCH_LIVE_MONTHLY_MICROS", str(QUOTE + 89))
-            saved = post(endpoint, consent).json()
+            import member_storage
+
+            approver = member_storage.create(owner, "approver", "team_admin")
+            reviewer = member_storage.create(owner, "reviewer", "team_admin")
+            outsider = member_storage.create(
+                storage.identify(other), "outside", "team_admin"
+            )
+
+            def named(url, body, actor):
+                return http.post(
+                    url,
+                    json=body,
+                    headers={
+                        "Authorization": "Bearer " + admin,
+                        "X-Team-Key": actor["team_key"],
+                    },
+                )
+
+            assert post(endpoint, consent, approver["team_key"]).status_code == 401
+            assert named(endpoint, consent, outsider).status_code == 403
+            assert not calls
+            saved = named(endpoint, consent, approver).json()
             assert saved["verdict"] == "uncertain"
             assert post(endpoint, consent).json() == saved
             assert len(calls) == 1
@@ -244,7 +265,9 @@ def test_versioned_evaluations(monkeypatch):
                     "UPDATE live_checks SET created=now()-interval '11 minutes' WHERE project=%s AND run=%s",
                     (owner, second["id"]),
                 )
-            resolved = post(reconcile, verified).json()
+            assert member_storage.revoke(owner, approver["id"])
+            assert named(reconcile, verified, approver).status_code == 403
+            resolved = named(reconcile, verified, reviewer).json()
             assert resolved["state"] == "reconciled"
             assert post(reconcile, verified).json() == resolved
             assert post(reconcile, {**verified, "amount_micros": 1}).status_code == 409
@@ -272,6 +295,14 @@ def test_versioned_evaluations(monkeypatch):
             ]
             assert [e["action"] for e in history] == ["reconciled", "claimed"]
             assert history[0]["amount_micros"] == 0
+            assert history[0]["actor_name"] == "reviewer"
+            assert history[1]["actor_kind"] == "shared"
+            events = post(queue, {"history": True, "query": live_run["id"]}).json()[
+                "items"
+            ]
+            assert events[0]["actor_kind"] == "system"
+            assert events[1]["actor_id"] == str(approver["id"])
+            assert events[1]["actor_name"] == "approver"
             assert len(post(queue, {"history": True}).json()["items"]) == 5
             assert (
                 post(

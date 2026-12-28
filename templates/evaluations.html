@@ -78,6 +78,8 @@
 <form class="live" id="receipt-{{c.id}}" data-run="{{active.id}}" data-case="{{c.id}}" data-project="{{live_project}}" data-model="{{live_model}}" data-cap="{{live_quote}}">
 <p>Case <b>{{c.id}}</b> · {{live_model}}</p>
 <label>Project admin key <input type="password" autocomplete="off" required></label>
+<label>Team admin key for attribution (optional) <input class="actor-key" type="password" autocomplete="off"></label>
+<small>Without a team key, approvals and reconciliations are recorded as shared admin actions. Receipt lookup uses only the project key.</small>
 <button type="submit" value="receipt">Look up receipt</button>
 <fieldset hidden class="reconcile">
 <legend>Resolve an unknown charge</legend>

@@ -136,3 +136,6 @@ Migration 016 and project-serialized admission implemented. Nine evaluation test
 
 ### Receipt queue and audit history
 Implemented migration 017, scoped search, pagination and dashboard links. Nine evaluation tests passed with isolation, replay, cursor and mutation checks. Chrome smoke verified mocked timeout, reconciliation, history search and case navigation. No live calls or deployment. Older receipts have snapshots only. Next: named administrator attribution for live approvals and reconciliations.
+
+### Named live audit attribution
+Implemented migration 018 and optional scoped Team admin attribution alongside project admin authorization. Eleven evaluation and membership tests passed, including foreign/revoked key denial, replay and historical identity after revocation. Chrome smoke with a mock provider verified key clearing and journal display. Ruff, mypy, JS and registry checks passed. Not deployed. No real charges. Shared-key actions remain possible. Next: optional enforcement of named live operators and audit filtering by membership.

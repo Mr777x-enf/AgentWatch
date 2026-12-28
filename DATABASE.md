@@ -87,3 +87,5 @@ Transactional constraint changes permit team_admin and attributed membership wri
 016 adds nullable verified cost and timestamp plus the project/time index. Apply transactionally. Disable live traffic and preserve claims and attestations before restoring a pre-016 snapshot. Reconcile any lost claims against provider records before restarting.
 
 017 installs live_audit with transactional event triggers, mutation protection and one snapshot per previously untracked receipt. Reapplying does not invent historical transitions. Before rollback disable live writes, preserve the journal and claims, and restore a consistent pre-017 snapshot with matching code. Reconcile post-snapshot provider usage before enabling requests.
+
+018 adds nullable actor metadata to live_audit and an insert trigger. Apply transactionally after 017. Existing events remain unattributed. The immutable journal retains account names and IDs after revocation. Disable live writes and archive the journal before restoring the matching pre-018 snapshot and code. Reconcile any missing claims before resuming.
