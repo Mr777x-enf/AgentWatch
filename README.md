@@ -134,3 +134,5 @@ Set AGENTWATCH_REQUIRE_LIVE_ACTOR=1 on every server worker to require a current 
 
 ### Show AgentWatch without setup
 Double-click [AgentWatch-Demo.html](AgentWatch-Demo.html) to present a four-step offline walkthrough. Follow Inspect trace, Investigate incident and Compare results. This standalone sample uses synthetic data, not a live backend. It requires no credentials, payment setup or database.
+
+Choose Try a search to compare the sample indexes. Start with login / v2 / sample, then switch to private to demonstrate access denial. Run comparison changes only the interactive result, not the four fixed regression inputs.

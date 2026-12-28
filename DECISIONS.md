@@ -348,3 +348,5 @@ Enforce the switch inside the live write transaction, not only in the dashboard.
 
 ### Offline showcase
 Keep synthetic sample screens separate from authenticated routes. No login bypass or live integration. The demo CSP blocks network connections and external assets.
+
+The presentation computes search comparisons and regression outcomes from the same two in-memory fixtures so its results agree. It does not query a repository.

@@ -74,3 +74,5 @@ Live writes call live_storage.bind_actor inside the project lock. Migration 018 
 live_storage.actor_required supplies the dashboard hint and bind_actor enforcement. ReceiptSearch.actor_id scopes both receipt views to the stored audit identity.
 
 AgentWatch-Demo.html is a standalone offline presentation. Embedded styles and hash navigation keep it portable and independent of server routes.
+
+The offline demo evaluation screen uses lookup for both its replay form and fixed suite.

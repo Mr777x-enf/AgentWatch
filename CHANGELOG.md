@@ -70,3 +70,5 @@ Added migration 013, scoped team keys, attributed membership events, a shared Ba
 - Added opt-in named live operator enforcement and exact membership filtering for receipt searches.
 
 - Added a portable four-screen offline AgentWatch walkthrough.
+
+- Added offline search replay by project, revision and term.

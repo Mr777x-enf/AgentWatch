@@ -4,17 +4,17 @@
 <title>AgentWatch | Interactive demo</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#132d40;font:15px/1.5 "Segoe UI",sans-serif}header{background:#102638;color:white}header div,main{max-width:1180px;margin:auto;padding:0 4%}header div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header div{padding-block:19px}header b{font-size:21px;letter-spacing:-.6px}header svg{vertical-align:middle;margin-right:9px}header span{color:#92f1d8;font-size:13px}nav{justify-content:start;gap:6px;border-bottom:1px solid #dae2e9;margin:18px 0 28px}button{cursor:pointer;font:inherit;font-weight:600;border:0;background:#006b60;color:white;padding:11px 18px;border-radius:8px}button:hover{filter:brightness(1.15)}nav button{background:none;color:#536a7a;padding:12px;border-radius:0;border-bottom:3px solid transparent}nav [aria-current]{color:#006b60;border-color:#008b78}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.2px}h2{font-size:18px}p,small,footer{color:#556d7e}small{font-size:13px}section,article{background:white;border:1px solid #dfe7ee;padding:22px;border-radius:14px;box-shadow:0 3px 6px #14304804}section{margin-top:18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:22px}strong{display:block;font-size:32px;letter-spacing:-1px}.alert{background:#fff5ed;border-color:#ffd7bf}.bad{color:#b63d19}.good{color:#007464}.label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}footer{font-size:13px;margin:22px 0 40px}#chart{width:100%;height:190px;display:block;margin-top:15px}.ticks{display:flex;justify-content:space-between;color:#567080;font:12px monospace}.item{padding:16px 0;border-bottom:1px solid #e3eaf0}.item:last-child{border:0}code{background:#edf2f6;padding:4px 7px;border-radius:5px;overflow-wrap:anywhere}.track{height:12px;background:#e9eff4;border-radius:5px;margin:10px 0}.bar{background:#008e79;height:100%;border-radius:5px}.fail{background:#eb7145}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}details{padding:14px 0}summary{cursor:pointer;font-weight:600}details p{margin-top:12px}button:focus-visible{outline:3px solid #e58b24}main{padding-bottom:10px}@media(max-width:670px){.pair,.grid{grid-template-columns:1fr}.grid{gap:8px}article{padding:12px 16px}article strong{display:inline;margin:0 10px;font-size:23px}nav button{padding:8px 5px;font-size:13px}nav{gap:4px}section{padding:16px}#chart{height:135px}.ticks{font-size:10px}}
+.lab{background:#102638;color:white}.lab p,.lab small{color:#bcd0df}.lab .label{color:#69e4c4}
+.lab form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:18px 0}
+.lab label{flex:1;min-width:140px;font-size:13px}.lab select{display:block;margin-top:5px;width:100%;font:inherit;font-size:15px;padding:11px;border-radius:7px;border:1px solid #7791a4;background:white;color:#132d40}
+.lab button{background:#73e8c9;color:#102638}.lab article{color:#132d40;min-width:0}.lab article small{color:#536a7a}.lab strong{display:block;font-size:22px;margin:4px 0}.lab output p{margin-top:12px}
+nav a{margin-left:auto;color:#006b60;font-weight:600;text-decoration:none;padding:8px}
 </style></head><body>
 <header><div><b><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path d="M1 15H8L13 3L19 25L24 15H31" stroke="#54e5bc" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>AgentWatch</b><span>● &nbsp; Offline demo · Synthetic data</span></div></header>
 <main><nav aria-label="Demo steps"></nav><div id="view" aria-live="polite"></div><footer>Sample project · Code search assistant &nbsp; / &nbsp; No external requests or repository changes</footer></main>
 <script>
 const nav=document.querySelector("nav"), view=document.querySelector("#view");
 const steps=["Overview","Trace explorer","Incident","Evaluation"];
-const cases=[
-["Where is login handled?","login.py","No matching file","login.py"],
-["Where is the user guide?","guide.md","guide.md","guide.md"],
-["Search a missing index","No results","No results","No results"],
-["Search another project","Access denied","Access denied","Access denied"]];
 function heading(title,desc){return '<h1>'+title+'</h1><p>'+desc+'</p>'}
 function card(name,value,note,tone=""){return '<article><small>'+name+'</small><strong class="'+tone+'">'+value+'</strong><small>'+note+'</small></article>'}
 function nextStep(n,label){return '<button data-step="'+n+'">'+label+' &rarr;</button>'}
@@ -38,15 +38,50 @@ function incident(){
  '<section><h2>Why did retrieval fail?</h2><p>The v2 release changed the lookup revision. The login file was never indexed for v2, even though the guide was.</p><div class="item row"><code>sample / v1 / login</code><b class="good">Found · old file</b></div><div class="item row"><code>sample / v2 / login</code><b class="bad">Missing</b></div><div class="item row"><code>sample / v2 / docs</code><b class="good">Found · guide.md</b></div></section>'+
  '<section class="row"><div><h2>Candidate fix</h2><p>Index login.py for v2 only. Keep project and revision filters intact.</p></div>'+nextStep(3,"Compare results")+'</section>';
 }
+function playground(){
+ return '<section class="lab"><span class="label">Interactive sandbox</span><h2>Replay a search</h2><p>Change the lookup and compare two sample indexes. Nothing leaves this page.</p>'+
+ '<form id="replay"><label>Search term<select name="term"><option>login</option><option>docs</option><option>settings</option></select></label>'+
+ '<label>Revision<select name="revision"><option>v2</option><option>v1</option><option>v3</option></select></label>'+
+ '<label>Project<select name="project"><option>sample</option><option>private</option></select></label>'+
+ '<button>Run comparison</button></form><output id="results" aria-live="polite"></output></section>';
+}
+const baseline = new Map([["v1/login","legacy-login.py"],["v2/docs","guide.md"]]);
+const candidate = new Map([...baseline,["v2/login","login.py"]]);
+function lookup(index, project, revision, term){
+ if(project!=="sample") return "Access denied";
+ return index.get(revision+"/"+term) || "No results";
+}
+function replay(form){
+ const {project,revision,term}=Object.fromEntries(new FormData(form));
+ const results=[baseline,candidate].map(index=>lookup(index,project,revision,term));
+ const changed=results[0]!==results[1];
+ const note=project!=="sample"?"Project isolation blocked both searches before the index was read.":changed?
+ "The candidate adds the missing login entry for v2. The baseline has no matching file.":
+ results[0]==="No results"?"Neither index contains this term at the selected revision. No fallback to another revision.":"Both indexes return the same file. The candidate preserves this result.";
+ const output=document.getElementById("results");
+ output.innerHTML='<div class="pair">'+results.map((value,i)=>'<article><small>'+(i?"Candidate · after":"Baseline · before")+'</small><strong class="'+(value.includes(".")?"good":"bad")+'">'+value+'</strong></article>').join("")+'</div><p></p>';
+ output.querySelector("p").textContent=project+" / "+revision+" / "+term+" — "+note;
+}
+view.addEventListener("submit",event=>{event.preventDefault();replay(event.target)});
+view.addEventListener("change",()=>{document.getElementById("results").textContent="Select Run comparison to test this lookup."});
 function evaluation(){
+ const cases=[
+ ["Where is login handled?","login.py","sample","v2","login"],
+ ["Where is the user guide?","guide.md","sample","v2","docs"],
+ ["Search a missing index","No results","sample","v3","login"],
+ ["Search another project","Access denied","private","v2","login"]
+ ].map(([title,expected,...args])=>[title,expected,lookup(baseline,...args),lookup(candidate,...args)]);
  const count=i=>cases.filter(c=>c[i]===c[1]).length;
- return heading("Evaluation comparison","Four synthetic regression checks · No change deployed")+
+ return heading("Evaluation comparison","Four synthetic regression checks · No change deployed")+playground()+
+ '<h2 style="margin-top:24px">Fixed regression suite</h2>'+
  '<div class="pair">'+[2,3].map(i=>'<section><h2>'+(i===2?'Baseline':'Candidate')+'</h2><strong>'+count(i)+' / 4 passed</strong><div class="track"><div class="bar '+(i===2?'fail':'')+'" style="width:'+count(i)*25+'%"></div></div></section>').join("")+'</div><section><h2>Case results</h2>'+cases.map(c=>'<div class="row item"><div><b>'+c[0]+'</b><p>'+c[2]+' → '+c[3]+'</p></div><b class="good">'+(c[2]===c[1]?'Still passing':'Fixed')+'</b></div>').join("")+'</section><section class="row"><p>Login retrieval recovered. Cross-project access remains blocked.</p>'+nextStep(0,"Restart demo")+'</section>';
 }
 function render(){
  const n=Math.max(0,["overview","trace","incident","evaluation"].indexOf(location.hash.slice(1)));
  nav.innerHTML=steps.map((label,i)=>'<button data-step="'+i+'" '+(i===n?'aria-current="page"':'')+'>'+label+'</button>').join("");
+ nav.innerHTML+='<a href="#evaluation">Try a search ↗</a>';
  view.innerHTML=[overview,trace,incident,evaluation][n]();
+ if(n===3) replay(document.getElementById("replay"));
  window.scrollTo(0,0);
 }
 document.addEventListener("click",event=>{const button=event.target.closest("[data-step]");if(button)location.hash=["overview","trace","incident","evaluation"][button.dataset.step]});

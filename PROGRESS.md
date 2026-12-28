@@ -145,3 +145,6 @@ Implemented server-side optional enforcement and exact audit membership filterin
 
 ### Offline presentation
 Verified all four steps and restart in Chrome offline at widths 1360 and 390 with no horizontal overflow. Synthetic only; no backend, deployment or payment changes. Next: collect presentation feedback.
+
+### Interactive search replay
+Verified the offline tour, restart, recovered login, unchanged guide, absent revision and project denial in Chrome at widths 1360 and 390. Synthetic data only. No backend changes.
