@@ -128,7 +128,13 @@ def test_versioned_evaluations(monkeypatch):
         ):
             assert post(path, {**run, "observations": invalid}).status_code == 422
         assert post(path, run, foreign_admin).status_code == 404
-        assert post(path, run).json()["report"]["hit5"] == 0
+        response = post(path, run)
+        assert response.status_code == 200, (
+            f"Evaluation creation returned HTTP {response.status_code}"
+        )
+        report = response.json().get("report")
+        assert isinstance(report, dict), "Evaluation creation omitted the report"
+        assert report["hit5"] == 0
         assert post(path, run).status_code == 200
         assert post(path, {**run, "label": "Changed"}).status_code == 409
         detail = "/v1/evaluations/" + run["id"]

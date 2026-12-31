@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-target = Path("docs/architecture/registry.md")
+target = Path(".local/registry.md")
 files = sorted(
     p
     for p in Path(".").rglob("*")
@@ -94,13 +94,19 @@ result = (
     + "\n"
 )
 if "--check" in sys.argv:
-    if target.read_text(encoding="utf8") != result:
-        raise SystemExit("Stale registry")
+    if not sources or not symbols:
+        raise SystemExit("Empty source inventory")
 else:
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(result, encoding="utf8")
 for path in files:
-    if path.suffix == ".md":
+    if path.name == "README.md":
         for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8-sig")):
-            if "://" not in link and not (path.parent / link.split("#")[0]).exists():
+            if "://" in link:
+                continue
+            destination = path.parent / link.split("#")[0]
+            if (
+                destination.suffix == ".md" and destination.name != "README.md"
+            ) or not destination.exists():
                 raise SystemExit(f"{path}: missing {link}")
 print(f"{len(sources)} source files, {len(symbols)} symbols; links checked")

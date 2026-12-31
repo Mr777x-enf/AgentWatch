@@ -1,1 +1,3 @@
-Append decisions to [ADR log](../../DECISIONS.md); supersede rather than overwrite.
+Keep design decisions with the changes they explain.
+
+[AgentWatch setup](../../README.md)

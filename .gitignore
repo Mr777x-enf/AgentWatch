@@ -13,3 +13,20 @@ dist/
 *.pem
 *.key
 *.dump
+
+# Local development notes
+/AGENTS.md
+/API.md
+/CHANGELOG.md
+/DATABASE.md
+/DECISIONS.md
+/DEPLOYMENT.md
+/DESIGN.md
+/PROGRESS.md
+/ROADMAP.md
+/SECURITY.md
+/STRUCTURE.md
+/TESTING.md
+/docs/architecture/registry.md
+/docs/examples/login.md
+/docs/integrations/buggkill.md

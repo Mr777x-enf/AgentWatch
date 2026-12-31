@@ -1,16 +1,22 @@
 # AgentWatch
-Follow an AI request from retrieval to answer, inspect evidence and test a candidate before changing code. Start with [progress](PROGRESS.md), [local setup](DEPLOYMENT.md) and [tests](TESTING.md). The [roadmap](ROADMAP.md) describes targets, not shipped capabilities.
- 
-Discovery: empty project directory inside a parent Desktop Git checkout. No local product PDF, earlier instructions, application, BuggKill sources or evaluations supplied. No verified production economics. Synthetic integration only; leave sibling projects untouched.
+Follow an AI request from retrieval to answer, inspect evidence and test a candidate before changing code.
+
+Open AgentWatch-Demo.html in a browser for the offline walkthrough. For the full local app, install Python 3.14 and PostgreSQL 18. Add PostgreSQL's bin directory to PATH.
 
 ## First run (PowerShell)
-With PostgreSQL 18 bin on PATH and the supplied environment installed:
- 
+
+    py -3.14 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe local.py check
     .\.venv\Scripts\python.exe local.py
+
+Choose a new disposable password. Open http://127.0.0.1:8000/ as demo. Select login, inspect both incidents and choose Test simulated re-index. Ctrl+C ends the disposable session.
  
-Choose a new disposable password. Open http://127.0.0.1:8000/ as demo. Select login, inspect both incidents and choose Test simulated re-index. Ctrl+C ends the disposable session. See [deployment](DEPLOYMENT.md) for clean installation.
- 
-[Design](DESIGN.md) · [ADRs](DECISIONS.md) · [source map](STRUCTURE.md) · [roadmap](ROADMAP.md) · [API](API.md) · [database](DATABASE.md) · [security](SECURITY.md) · [changes](CHANGELOG.md)
+## Local checks
+
+Activate the virtual environment. In packages/sdk-typescript run `npm ci --ignore-scripts` and `npm test`. From the repository root run `python -m pytest -q` and `python registry.py --check`. Run `python registry.py` to generate a private source inventory under .local.
+
+Use only disposable databases for tests. Back up persistent data before migrating.
 
 ## Monitoring reliability
 The demo retains all six fixtures. Normal clients sample 25% of ordinary requests plus failures, selected tools and important tags. To load [agentwatch.yaml](agentwatch.yaml) explicitly:
@@ -23,7 +29,7 @@ The demo retains all six fixtures. Normal clients sample 25% of ordinary request
     print(client.metrics.snapshot())
     client.close()
 
-Use one client per process, close after producers stop, and never use the explorer password as an ingestion key. Expand **Latency, limits and sampling settings** to inspect all-request counters, quota usage and policy revisions. See [admin setup](DEPLOYMENT.md).
+Use one client per process, close after producers stop, and never use the explorer password as an ingestion key. Expand **Latency, limits and sampling settings** to inspect all-request counters, quota usage and policy revisions.
 
 ### Preview a monitoring change
 Open **Latency, limits and sampling settings**. Enter an override such as {"ordinary_rate":0.1} and warning levels such as 40, 70, 95, 100. **Preview impact** is read-only and needs no admin key. The forecast covers ordinary traffic only, not new failure, tag or tool matches. **Save revision** requires the project admin key. Check failure group coverage to see refused attempts and groups with no admitted example.
@@ -31,7 +37,7 @@ Open **Latency, limits and sampling settings**. Enter an override such as {"ordi
 ## Evaluation center
 Start the demo and open [Evaluations](http://127.0.0.1:8000/evaluations). In the synthetic dataset choose **Use as baseline** beside Baseline. Re-indexed improves Hit@5 from 2/3 to 3/3 and MRR@5 from 0.500 to 0.833. Expand login: the expired-token answer still differs from the reference. Retrieval does not establish correctness.
 
-Viewer credentials allow inspection and JSON export. For writes, set AGENTWATCH_ADMIN_KEY before launch as described in [deployment](DEPLOYMENT.md). Import [a sample dataset](docs/examples/dataset.json) or edit the JSON. Keep the name when saving versions. Under Run evaluation, paste [observations](docs/examples/observations.json), give the run a label and submit. Ranked results are supplied, not fetched. Use only permitted, non-sensitive examples. The optional local judge checks literal text only, makes no model calls and has independent monthly sample counts. No live provider is configured.
+Viewer credentials allow inspection and JSON export. For writes, set AGENTWATCH_ADMIN_KEY before launch. Import [a sample dataset](docs/examples/dataset.json) or edit the JSON. Keep the name when saving versions. Under Run evaluation, paste [observations](docs/examples/observations.json), give the run a label and submit. Ranked results are supplied, not fetched. Use only permitted, non-sensitive examples. The optional local judge checks literal text only, makes no model calls and has independent monthly sample counts. No live provider is configured.
 
 ## Incident center
 Open [Incidents](http://127.0.0.1:8000/incidents) or select **Empty retrieval** on the synthetic login trace. Inspect the requested v2 versus indexed v1 evidence, read the uncertainty and copy the manual investigation. Use the representative trace link to inspect the actual spans. A revision mismatch does not prove why login failed.
@@ -42,7 +48,7 @@ For release comparisons supply optional environment and numeric version labels:
         with trace.span("vector_search") as step:
             step["result_count"] = 0
 
-Counts describe admitted observations, not total application failure rates. The six-trace fixture intentionally shows insufficient data for a reliable trend. Use the separate admin key to change status or assignment. A new admitted occurrence reopens a resolved incident; a replay does not. See [comparison rules](DESIGN.md). No automated repair is performed.
+Counts describe admitted observations, not total application failure rates. The six-trace fixture intentionally shows insufficient data for a reliable trend. Use the separate admin key to change status or assignment. A new admitted occurrence reopens a resolved incident; a replay does not. No automated repair is performed.
 
 ## Offline fix review (synthetic only)
 From the project root in PowerShell:
@@ -54,10 +60,10 @@ Choose a temporary viewer password and a different admin key (24+ characters) in
 Only seeded login incidents offer this workflow. Do not supply customer files or credentials. The disposable child process is not a security boundary for untrusted code.
 
 ## Sandbox billing
-Run the demo with --admin. Follow Billing from Incidents or open /billing. Free starts at zero. To simulate Pro, use the [billing API](API.md) with the separate admin bearer key. Each approved sandbox invoice simulates $30 ($20 platform and $10 credit); no card, external service, automatic renewal or real charge. Demo data disappears on shutdown. No change to monitoring limits or offline fixes.
+Run the demo with --admin. Follow Billing from Incidents or open /billing. Free starts at zero. To simulate Pro, use the billing API with the separate admin bearer key. Each approved sandbox invoice simulates $30 ($20 platform and $10 credit); no card, external service, automatic renewal or real charge. Demo data disappears on shutdown. No change to monitoring limits or offline fixes.
 
 ## Local release checks
-With the development environment activated, run python drill.py for a synthetic database recovery and ingestion check, then python check_sdk.py to build and test a temporary SDK wheel. Neither command deploys or publishes. See [operations](DEPLOYMENT.md) and [benchmark method](TESTING.md).
+With the development environment activated, run python drill.py for a synthetic database recovery and ingestion check, then python check_sdk.py to build and test a temporary SDK wheel. Neither command deploys or publishes.md).
 
 ## TypeScript trace SDK (local, Node 24.14)
 In [packages/sdk-typescript](packages/sdk-typescript) run npm ci --ignore-scripts then npm test. After building, use the following from that folder in a server-side ESM application with a provisioned ingestion key. The demo does not print the key; the [cross-client test](tests/test_clients.py) provisions a disposable one automatically.
@@ -70,7 +76,7 @@ client.record({ operation: "search", duration_us: 500,
 await client.close(); // at application shutdown, not per request
 ```
 
-Use from_otel on completed spans before recording them. See [wire contract and limitations](API.md). No browser secrets, dependency on a live model, or npm publication.
+Use from_otel on completed spans before recording them. No browser secrets, dependency on a live model, or npm publication.
 
 Node now exports request totals, failures and latency buckets even for sampled-out requests. For remote sampling use new Client(base, key, 64, 0.25, "hybrid") and await client.refresh() before recording if startup policy matters. The default remains local sampling. Always await client.close() before exit: background timers do not keep Node running.
 
@@ -81,7 +87,7 @@ With the demo running, open /dashboard using the same viewer credentials, or cho
 Overview, Trace explorer, Incidents, Evaluations, Billing and Sampling share a navigation menu. Fix review opens from an eligible incident. Search recent traces by operation or trace ID on the explorer. Span bars compare elapsed times with the longest recorded span, not start offsets. On narrow screens the overview table stacks trace fields without hiding filters.
 
 ## Persistent development and Node OpenTelemetry
-For restartable local data, see [local persistence](DEPLOYMENT.md). The existing demo still discards its database. Before cross-client tests, install pinned development dependencies with npm ci --ignore-scripts in packages/sdk-typescript.
+For restartable local data, use local_workspace.py with init, migrate and serve. The existing demo still discards its database. Before cross-client tests, install pinned development dependencies with npm ci --ignore-scripts in packages/sdk-typescript.
 
 Use a single bridge per client and register its processor on the application's tracing provider. Await the complete request handler, including span endings. Do not separately call client.record for the same request.
 
@@ -120,7 +126,7 @@ With simulated credits available in Billing, open an answered run in Evaluations
 The local launcher checks for interrupted sandbox trials on startup and once per minute. After five minutes, unfinished normalized trials are marked failed and their simulated credits returned to the original grant. Refresh Evaluations to see the receipt. Running the API alone does not start maintenance.
 
 ### Optional live evidence check (dashboard and API)
-Offline operation is unchanged. To opt in, configure AGENTWATCH_LIVE_PROJECT with one project UUID and OPENAI_API_KEY in the server process, then migrate through 018. Never put the provider key in the browser or commit it. Only an explicitly approved [live request](API.md) exports an answer and up to five excerpts to OpenAI. Review the text for secrets first. This uses real provider billing, not sandbox credits. Leave disabled unless authorized.
+Offline operation is unchanged. To opt in, configure AGENTWATCH_LIVE_PROJECT with one project UUID and OPENAI_API_KEY in the server process, then migrate through 018. Never put the provider key in the browser or commit it. Only an explicitly approved live request exports an answer and up to five excerpts to OpenAI. Review the text for secrets first. This uses real provider billing, not sandbox credits. Leave disabled unless authorized.
 
 In Evaluations, expand an answered case with evidence in its top five results, then OpenAI evidence check. Review the exact JSON and rate assumption before approving export and payment separately. Use Look up receipt with your project admin key to read results without sending data, even when live checks are disabled.
 
@@ -136,3 +142,5 @@ Set AGENTWATCH_REQUIRE_LIVE_ACTOR=1 on every server worker to require a current 
 Double-click [AgentWatch-Demo.html](AgentWatch-Demo.html) to present a four-step offline walkthrough. Follow Inspect trace, Investigate incident and Compare results. This standalone sample uses synthetic data, not a live backend. It requires no credentials, payment setup or database.
 
 Choose Try a search to compare the sample indexes. Start with login / v2 / sample, then switch to private to demonstrate access denial. Run comparison changes only the interactive result, not the four fixed regression inputs.
+
+Under Case results, select Replay to load and run that case in the sandbox. You can then change any dropdown without changing the suite.

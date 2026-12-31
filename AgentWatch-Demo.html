@@ -64,17 +64,30 @@ function replay(form){
 }
 view.addEventListener("submit",event=>{event.preventDefault();replay(event.target)});
 view.addEventListener("change",()=>{document.getElementById("results").textContent="Select Run comparison to test this lookup."});
-function evaluation(){
- const cases=[
+const regressionCases=[
  ["Where is login handled?","login.py","sample","v2","login"],
  ["Where is the user guide?","guide.md","sample","v2","docs"],
  ["Search a missing index","No results","sample","v3","login"],
  ["Search another project","Access denied","private","v2","login"]
- ].map(([title,expected,...args])=>[title,expected,lookup(baseline,...args),lookup(candidate,...args)]);
+];
+view.addEventListener("click",event=>{
+ const button=event.target.closest("[data-case]");
+ if(!button) return;
+ const [,,project,revision,term]=regressionCases[button.dataset.case];
+ const form=document.getElementById("replay");
+ for(const [name,value] of Object.entries({project,revision,term})){
+  form.elements.namedItem(name).value=value;
+ }
+ replay(form);
+ form.elements.namedItem("term").focus({preventScroll:true});
+ form.scrollIntoView({block:"center"});
+});
+function evaluation(){
+ const cases=regressionCases.map(([title,expected,...args])=>[title,expected,lookup(baseline,...args),lookup(candidate,...args)]);
  const count=i=>cases.filter(c=>c[i]===c[1]).length;
  return heading("Evaluation comparison","Four synthetic regression checks · No change deployed")+playground()+
  '<h2 style="margin-top:24px">Fixed regression suite</h2>'+
- '<div class="pair">'+[2,3].map(i=>'<section><h2>'+(i===2?'Baseline':'Candidate')+'</h2><strong>'+count(i)+' / 4 passed</strong><div class="track"><div class="bar '+(i===2?'fail':'')+'" style="width:'+count(i)*25+'%"></div></div></section>').join("")+'</div><section><h2>Case results</h2>'+cases.map(c=>'<div class="row item"><div><b>'+c[0]+'</b><p>'+c[2]+' → '+c[3]+'</p></div><b class="good">'+(c[2]===c[1]?'Still passing':'Fixed')+'</b></div>').join("")+'</section><section class="row"><p>Login retrieval recovered. Cross-project access remains blocked.</p>'+nextStep(0,"Restart demo")+'</section>';
+ '<div class="pair">'+[2,3].map(i=>'<section><h2>'+(i===2?'Baseline':'Candidate')+'</h2><strong>'+count(i)+' / 4 passed</strong><div class="track"><div class="bar '+(i===2?'fail':'')+'" style="width:'+count(i)*25+'%"></div></div></section>').join("")+'</div><section><h2>Case results</h2>'+cases.map((c,i)=>'<div class="row item"><div><b>'+c[0]+'</b><p>'+c[2]+' → '+c[3]+'</p></div><div class="row"><b class="good">'+(c[2]===c[1]?'Still passing':'Fixed')+'</b><button type="button" data-case="'+i+'" aria-label="Replay: '+c[0]+'">Replay</button></div></div>').join("")+'</section><section class="row"><p>Login retrieval recovered. Cross-project access remains blocked.</p>'+nextStep(0,"Restart demo")+'</section>';
 }
 function render(){
  const n=Math.max(0,["overview","trace","incident","evaluation"].indexOf(location.hash.slice(1)));
